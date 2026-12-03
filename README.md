@@ -1,6 +1,6 @@
 # Cycloid Lab
 
-[GitHub Pages demo](https://agnaybakshi.github.io/cycloid-lab/) — deployment target for this repository.
+[Open the live simulator](https://agnaybakshi.github.io/cycloid-lab/) · [Deployment checks](https://github.com/agnaybakshi/cycloid-lab/actions/workflows/pages.yml)
 
 An equation-driven browser workbench for a **single-stage, fixed-ring, two-phase cycloidal reducer**. Two parallel discs always have eccentric phases 180 degrees apart. The ring has `N` pins and each disc has `Z = N - 1` lobes; the signed speed ratio is `-Z`.
 
@@ -35,7 +35,9 @@ The generated `dist/` folder can be served by any static HTTP server. Fonts and 
 
 The [Pages workflow](.github/workflows/pages.yml) installs locked dependencies, runs the automated tests and static render check, builds the app, includes dependency license notices, and deploys `dist/`. Configure the repository's **Settings > Pages > Source** as **GitHub Actions**. Pushes to `main` and manual workflow runs deploy; pull requests run the build checks without deploying.
 
-The workflow sets `CYCLOID_BASE_PATH` to `/<repository-name>/`, which is `/cycloid-lab/` for this repository. Vite uses that path for the hosted assets. Local development and builds without the variable default to `/`. The link above identifies the intended deployment URL; workflow completion and a live-page check establish whether a deployment is available.
+The workflow sets `CYCLOID_BASE_PATH` to `/<repository-name>/`, which is `/cycloid-lab/` for this repository. Vite uses that path for the hosted assets. Local development and builds without the variable default to `/`.
+
+The first deployment on 2026-12-03 passed all 67 tests, the static render check and the production build. The public page and its referenced JavaScript and CSS returned HTTP 200. Live browser interactions were not verified because the browser automation tool could not establish the current URL; these deployment checks do not validate physical gearbox performance or native Fusion import.
 
 Saved designs remain in the visitor's browser. Moving between the local app and the hosted page does not transfer that storage; export/import design JSON or a library backup to move designs.
 
