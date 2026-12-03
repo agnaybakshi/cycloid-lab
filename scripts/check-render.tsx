@@ -6,7 +6,7 @@ import App from '../src/App';
 import { DEFAULT_PARAMS, type Params } from '../src/model';
 import { PARAMETER_META } from '../src/parameterMeta';
 const html = renderToString(createElement(App));
-for (const label of ['CYCLOIDAL GEAR BOX SIMULATOR AND GENERATOR', 'Two phases. Precise motion.', 'Mechanism explorer', '20 : 1', '3D assembly', 'Equations &amp; sources', '51.560–90.000°', 'Current output backlash', 'Backlash through one input turn', '0.000° in this ideal model']) {
+for (const label of ['CYCLOIDAL GEAR BOX SIMULATOR AND GENERATOR', 'Cycloidal Drive Simulator and Generator', 'Mechanism explorer', '20 : 1', '3D assembly', 'Equations &amp; sources', '51.560–90.000°', 'Current output backlash', 'Backlash through one input turn', '0.000° in this ideal model']) {
   assert.ok(html.includes(label), `Missing initial-render content: ${label}`);
 }
 assert.ok(!/\bNaN\b|\bInfinity\b/.test(html), 'Initial render contains non-finite numeric output');
