@@ -2,6 +2,8 @@
 
 [Open the live simulator](https://agnaybakshi.github.io/cycloid-lab/) · [Deployment checks](https://github.com/agnaybakshi/cycloid-lab/actions/workflows/pages.yml)
 
+Design guides: [Eccentricity limits](https://agnaybakshi.github.io/cycloid-lab/eccentricity-limits/) · [Pressure angle](https://agnaybakshi.github.io/cycloid-lab/pressure-angle/) · [Fusion/DXF export](https://agnaybakshi.github.io/cycloid-lab/fusion-export/) · [Equations and validation](https://agnaybakshi.github.io/cycloid-lab/validation/)
+
 An equation-driven browser workbench for a **single-stage, fixed-ring, two-phase cycloidal reducer**. Two parallel discs always have eccentric phases 180 degrees apart. The ring has `N` pins and each disc has `Z = N - 1` lobes; the signed speed ratio is `-Z`.
 
 This is a research prototype with tested nominal geometry and explicitly bounded engineering estimates. It is not an experimentally validated gearbox digital twin or a rated-load calculator.
@@ -40,6 +42,8 @@ The workflow sets `CYCLOID_BASE_PATH` to `/<repository-name>/`, which is `/cyclo
 The first deployment on 2026-12-03 passed all 67 tests, the static render check and the production build. The public page and its referenced JavaScript and CSS returned HTTP 200. Live browser interactions were not verified because the browser automation tool could not establish the current URL; these deployment checks do not validate physical gearbox performance or native Fusion import.
 
 Saved designs remain in the visitor's browser. Moving between the local app and the hosted page does not transfer that storage; export/import design JSON or a library backup to move designs.
+
+The build also publishes a visible HTML introduction, four static design guides and a [sitemap](https://agnaybakshi.github.io/cycloid-lab/sitemap.xml), with canonical URLs, application/article metadata and social previews. These pages can be read without JavaScript. Build checks verify the generated pages and internal links. See [search visibility setup](docs/search-visibility.md) for the remaining Search Console ownership verification and sitemap submission steps; deployment alone does not establish indexing or ranking.
 
 ## Use the workbench
 

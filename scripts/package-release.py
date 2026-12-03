@@ -19,7 +19,7 @@ for name in ['LICENSE', 'THIRD_PARTY_NOTICES.md']:
     shutil.copyfile(root / name, root / 'dist' / name)
 (root / 'dist' / 'SERVE.txt').write_text('Cycloid Lab static build\nServe this directory over HTTP, for example: python -m http.server 8000 --bind 127.0.0.1\nThen open http://127.0.0.1:8000. Do not open index.html as a file:// URL.\nThe source archive contains the full model, tests, research notes and npm launcher.\n', encoding='utf-8')
 
-source_items = ['src', 'docs', 'scripts', 'examples', '.github', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts', 'index.html', '.gitignore', '.gitattributes', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'Start-CycloidLab.cmd', 'CycloidalDrive-master/CycloidalDrive-master']
+source_items = ['src', 'public', 'docs', 'scripts', 'examples', '.github', 'package.json', 'package-lock.json', 'tsconfig.json', 'vite.config.ts', 'index.html', '.gitignore', '.gitattributes', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'Start-CycloidLab.cmd', 'CycloidalDrive-master/CycloidalDrive-master']
 local_repair_scripts = {
     'scripts/repair-installed-fusion-spline.ts',
     'scripts/regenerate-installed-fusion-spline.ts',

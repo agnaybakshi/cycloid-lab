@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="580" viewBox="0 0 840 580" role="img" aria-labelledby="title description">
+<title id="title">Output hole diameter and eccentric motion allowance</title><desc id="description">At zero extra clearance, a 5 millimetre output roller fits in a 6.5 millimetre hole whose centre is offset 0.75 millimetres. The required hole diameter is roller diameter plus twice the eccentricity plus twice extra radial clearance.</desc>
+<rect width="840" height="580" rx="14" fill="#f4f8f7"/>
+<text x="28" y="42" text-anchor="start" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700" fill="#23353b">Output hole: motion allowance + clearance</text>
+<circle cx="310.000" cy="290.000" r="169.000" fill="#ffffff" stroke="#107e76" stroke-width="2.5"/>
+<circle cx="271.000" cy="290.000" r="130.000" fill="#dbe5e8" stroke="#506a76" stroke-width="2"/>
+<circle cx="271.000" cy="290.000" r="3.000" fill="#23353b" stroke="#23353b" stroke-width="1"/>
+<polyline points="304.000,290.000 316.000,290.000" fill="none" stroke="#107e76" stroke-width="2"/>
+<polyline points="310.000,284.000 310.000,296.000" fill="none" stroke="#107e76" stroke-width="2"/>
+<text x="258.0" y="316" text-anchor="start" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#23353b">O</text>
+<text x="319" y="316" text-anchor="start" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#107e76">C</text>
+<polyline points="271.000,283.000 271.000,230.000" fill="none" stroke="#5b737c" stroke-width="1"/>
+<polyline points="310.000,283.000 310.000,230.000" fill="none" stroke="#5b737c" stroke-width="1"/>
+<polyline points="271.000,233.000 310.000,233.000" fill="none" stroke="#107e76" stroke-width="1.5"/>
+<polygon points="271.000,233.000 279.000,229.000 279.000,237.000" fill="#107e76" stroke="#107e76" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="310.000,233.000 302.000,229.000 302.000,237.000" fill="#107e76" stroke="#107e76" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="290.5" y="223" text-anchor="middle" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="700" fill="#107e76">e = 0.75 mm</text>
+<polyline points="141.000,290.000 141.000,95.000" fill="none" stroke="#5b737c" stroke-width="1"/>
+<polyline points="401.000,290.000 401.000,95.000" fill="none" stroke="#5b737c" stroke-width="1"/>
+<polyline points="141.000,103.000 401.000,103.000" fill="none" stroke="#107e76" stroke-width="1.5"/>
+<polygon points="141.000,103.000 149.000,99.000 149.000,107.000" fill="#107e76" stroke="#107e76" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="401.000,103.000 393.000,99.000 393.000,107.000" fill="#107e76" stroke="#107e76" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="271.0" y="93" text-anchor="middle" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#107e76">Roller diameter: 5 mm</text>
+<polyline points="141.000,290.000 141.000,495.000" fill="none" stroke="#5b737c" stroke-width="1"/>
+<polyline points="479.000,290.000 479.000,495.000" fill="none" stroke="#5b737c" stroke-width="1"/>
+<polyline points="141.000,488.000 479.000,488.000" fill="none" stroke="#107e76" stroke-width="1.5"/>
+<polygon points="141.000,488.000 149.000,484.000 149.000,492.000" fill="#107e76" stroke="#107e76" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="479.000,488.000 471.000,484.000 471.000,492.000" fill="#107e76" stroke="#107e76" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="310.0" y="478" text-anchor="middle" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700" fill="#107e76">Hole diameter: 6.5 mm</text>
+<text x="535" y="152" text-anchor="start" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="23" font-weight="700" fill="#23353b">Zero extra clearance</text>
+<text x="535" y="198" text-anchor="start" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#23353b">O  Output roller centre</text>
+<text x="535" y="233" text-anchor="start" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="19" font-weight="400" fill="#23353b">C  Hole centre in the disc</text>
+<text x="535" y="293" text-anchor="start" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="25" font-weight="700" fill="#107e76">Dₕ = Dₒ + 2e + 2c</text>
+<text x="535" y="336" text-anchor="start" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="21" font-weight="400" fill="#23353b">6.5 = 5 + 2 × 0.75</text>
+<text x="535" y="371" text-anchor="start" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="400" fill="#5b737c">c = 0 mm in this example</text>
+<text x="535" y="431" text-anchor="start" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#5b737c">The 1.5 mm difference allows</text>
+<text x="535" y="458" text-anchor="start" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#5b737c">eccentric motion; it is not</text>
+<text x="535" y="485" text-anchor="start" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#5b737c">extra manufacturing clearance.</text>
+<text x="28" y="548" text-anchor="start" font-family="Segoe UI, DejaVu Sans, Arial, sans-serif" font-size="17" font-weight="400" fill="#5b737c">A larger hole adds c: one-sided radial clearance. Nominal geometry shown at one phase.</text>
+</svg>

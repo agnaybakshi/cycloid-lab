@@ -34,6 +34,7 @@ jobs:
         run: npm run build
         env:
           CYCLOID_BASE_PATH: /${{ github.event.repository.name }}/
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
       - name: Include license notices
         run: npm run build:notices
       - name: Upload Pages artifact
