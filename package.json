@@ -1,0 +1,43 @@
+{
+  "name": "cycloid-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Equation-driven two-phase cycloidal reducer simulation and design analysis",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "build:notices": "node scripts/copy-license-notices.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "tsx --test src/*.test.ts",
+    "validate:model": "tsx scripts/validate-model.ts",
+    "validate:precision": "tsx scripts/validate-precision.ts",
+    "validate:dxf": "python scripts/validate-dxf.py",
+    "check:render": "tsx scripts/check-render.tsx",
+    "export:example": "tsx scripts/export-example.ts",
+    "package": "python scripts/package-release.py"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "lucide-react": "^0.468.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@types/three": "^0.180.0",
+    "jsdom": "^29.1.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.2"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

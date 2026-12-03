@@ -1,0 +1,33 @@
+{
+  "format": "cycloidal-lab-design",
+  "version": 1,
+  "units": "mm-N-s-MPa-kg",
+  "parameters": {
+    "N": 21,
+    "R": 45,
+    "rollerRadius": 3,
+    "e": 1.3,
+    "discThickness": 6,
+    "discGap": 1,
+    "outputCount": 6,
+    "outputPitchRadius": 25,
+    "outputPinRadius": 4,
+    "boreRadius": 8,
+    "profileClearance": 0,
+    "outputClearance": 0,
+    "rpm": 600,
+    "outputTorque": 30,
+    "youngDisc": 210000,
+    "youngPin": 210000,
+    "poissonDisc": 0.3,
+    "poissonPin": 0.3,
+    "density": 7850,
+    "frictionRing": 0.03,
+    "frictionOutput": 0.03,
+    "bearingFriction": 0.002,
+    "bearingRadius": 8,
+    "sealTorque": 0.015,
+    "churningCoeff": 0.000001,
+    "phaseLoadShare": 0.5
+  }
+}

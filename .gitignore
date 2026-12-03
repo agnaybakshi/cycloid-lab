@@ -1,0 +1,25 @@
+node_modules/
+dist/
+research/extracted/
+research/figures/
+*.log
+.DS_Store
+research/
+output/
+tmp/
+dxf out/
+examples/legacy-dxf/
+examples/*.step
+examples/*.stp
+CycloidalDrive-master.zip
+__pycache__/
+*.pyc
+*.bak
+.env
+.env.*
+!.env.example
+scripts/repair-installed-fusion-spline.ts
+scripts/regenerate-installed-fusion-spline.ts
+scripts/fusion-fit-selection-study.py
+scripts/fusion-fit-preflight.py
+scripts/fusion-extrusion-check.py

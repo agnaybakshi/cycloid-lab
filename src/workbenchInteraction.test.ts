@@ -1,0 +1,109 @@
+/** Isolated DOM integration tests, not a claim of live browser or Fusion QA. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { DEFAULT_PARAMS, analyze, type Params } from './model';
+import { LIBRARY_KEY, parseLibrary } from './designLibrary';
+import { outputHoleDiameter } from './outputSizing';
+
+const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/' });
+Object.assign(globalThis, { window: dom.window, document: dom.window.document, localStorage: dom.window.localStorage,
+  HTMLElement: dom.window.HTMLElement, IS_REACT_ACT_ENVIRONMENT: true });
+const { createElement, act, useState } = await import('react');
+const { createRoot } = await import('react-dom/client');
+const { DesignLibraryPanel } = await import('./DesignLibraryPanel');
+const { ParameterPanel, ExportPanel } = await import('./App');
+const { HelpParamsProvider } = await import('./InfoButton');
+
+const input = (label:string) => document.querySelector(`[aria-label="${label}"]`) as HTMLInputElement;
+const button = (text:string) => [...document.querySelectorAll('button')].find(b=>b.textContent?.trim()===text)!;
+async function click(node:HTMLElement) { assert.ok(node); await act(async()=>node.click()); }
+async function fill(node:HTMLInputElement|HTMLTextAreaElement, text:string) {
+  assert.ok(node);
+  await act(async()=>{
+    Object.getOwnPropertyDescriptor(node.tagName==='TEXTAREA'?dom.window.HTMLTextAreaElement.prototype:dom.window.HTMLInputElement.prototype,'value')!.set!.call(node,text);
+    node.dispatchEvent(new dom.window.Event('input',{bubbles:true}));
+  });
+}
+async function mount(element:ReturnType<typeof createElement>) {
+  const host=document.createElement('div');document.body.appendChild(host);const root=createRoot(host);
+  await act(async()=>root.render(element));
+  return async()=>{await act(async()=>root.unmount());host.remove();};
+}
+
+test('library saves, shortlists, loads, updates and restores a removed candidate without losing a later save',async()=>{
+  localStorage.clear();let current:Params|null=null;
+  let unmount=await mount(createElement(DesignLibraryPanel,{p:DEFAULT_PARAMS,onLoad:p=>{current=p;}}));
+  await fill(input('Design name'),'Prototype A');await fill(input('Design notes'),'ABS; compare bearing fit');
+  await click(button('Save as new design'));
+  assert.equal(parseLibrary(localStorage.getItem(LIBRARY_KEY)!)[0].name,'Prototype A');
+  await click(input('Add Prototype A to shortlist'));
+  assert.equal(parseLibrary(localStorage.getItem(LIBRARY_KEY)!)[0].shortlisted,true);
+  await click(button('Load'));assert.deepEqual(current,DEFAULT_PARAMS);
+  await fill(input('Design notes'),'Bench test planned');await click(button('Update selected design'));
+  assert.equal(parseLibrary(localStorage.getItem(LIBRARY_KEY)!)[0].notes,'Bench test planned');
+  await click(input('Remove saved design Prototype A'));
+  await fill(input('Design name'),'Prototype B');await click(button('Save as new design'));
+  await click(button('Undo last removal'));
+  assert.deepEqual(new Set(parseLibrary(localStorage.getItem(LIBRARY_KEY)!).map(d=>d.name)),new Set(['Prototype A','Prototype B']));
+  await unmount();
+  unmount=await mount(createElement(DesignLibraryPanel,{p:DEFAULT_PARAMS,onLoad:()=>{}}));
+  assert.equal(document.querySelectorAll('.saved-design').length,2);
+  assert.ok(document.body.textContent!.includes('Bench test planned'));
+  await unmount();
+});
+
+test('hole input commits three-plus-decimal dimensions independently of roller diameter and updates help diagram',async()=>{
+  let latest=DEFAULT_PARAMS;
+  function Harness(){const [p,setP]=useState(DEFAULT_PARAMS);latest=p;return createElement(HelpParamsProvider,{params:p,children:createElement(ParameterPanel,{p,setP})});}
+  const unmount=await mount(createElement(Harness));
+  await fill(input('Output hole diameter'),'10.724567');
+  await act(async()=>input('Output hole diameter').dispatchEvent(new dom.window.FocusEvent('focusout',{bubbles:true})));
+  assert.ok(Math.abs(outputHoleDiameter(latest)-10.724567)<1e-12);
+  assert.equal(latest.outputPinRadius,DEFAULT_PARAMS.outputPinRadius);
+  assert.ok(Math.abs(latest.outputClearance-.0622835)<1e-12);
+  // jsdom does not emulate the native dialog top layer; mock only its lifecycle.
+  dom.window.HTMLDialogElement.prototype.showModal=function(){this.setAttribute('open','');};
+  dom.window.HTMLDialogElement.prototype.close=function(){this.removeAttribute('open');this.dispatchEvent(new dom.window.Event('close'));};
+  await click(input('About Output hole diameter'));
+  assert.ok(document.querySelector('dialog[open] svg'));
+  assert.match(document.querySelector('dialog')!.textContent!,/10\.725/);
+  await click(input('Close explanation'));assert.equal(document.querySelector('dialog'),null);
+  await unmount();
+});
+
+test('separate-parts download creates a ZIP and individual DXFs through connected download anchors',async()=>{
+  const contents:Blob[]=[];const filenames:string[]=[];const cleanup:Array<()=>void>=[];
+  const create=URL.createObjectURL,revoke=URL.revokeObjectURL,timer=globalThis.setTimeout;
+  const anchorClick=dom.window.HTMLAnchorElement.prototype.click;
+  URL.createObjectURL=blob=>{contents.push(blob as Blob);return 'blob:test-export';};
+  URL.revokeObjectURL=()=>{};
+  dom.window.HTMLAnchorElement.prototype.click=function(){assert.ok(this.isConnected);filenames.push(this.download);};
+  globalThis.setTimeout=((fn:()=>void,ms?:number,...args:unknown[])=>ms===60000?(cleanup.push(fn),0):timer(fn,ms,...args)) as typeof setTimeout;
+  let unmount:undefined|(()=>Promise<void>);
+  try {
+    unmount=await mount(createElement(ExportPanel,{p:DEFAULT_PARAMS,a:analyze(DEFAULT_PARAMS,120)}));
+    assert.equal(input('Profile chord tolerance').value,'0.001');
+    await click(button('Download separate DXFs (ZIP)'));
+    assert.deepEqual(filenames,['cycloid-separate-parts.zip']);
+    const zip=new Uint8Array(await contents[0].arrayBuffer());
+    assert.deepEqual([...zip.slice(0,4)],[0x50,0x4b,0x03,0x04]);
+    const archiveText=new TextDecoder().decode(zip);
+    for (const label of ['DISC_A','DISC_B','RING_ROLLERS','OUTPUT_PINS']) assert.ok(archiveText.includes(label));
+    await click(button('Disc A DXF'));
+    const text=await contents[1].text();
+    assert.ok(text.includes('AC1015')&&text.includes('DISC_A')&&text.includes('EOF'));
+    // The reusable DXF document template can contain unused layer definitions;
+    // only actual drawing entities determine which part this file imports.
+    const entities=text.split('ENTITIES')[1].split('ENDSEC')[0];
+    assert.ok(entities.includes('DISC_A'));
+    assert.ok(!entities.includes('DISC_B')&&!entities.includes('RING_ROLLERS')&&!entities.includes('OUTPUT_PINS'));
+    assert.equal(cleanup.length,2);
+    await click(button('Download Fusion script'));
+    assert.equal(filenames[2],'CycloidLabImport.py');
+    assert.match(await contents[2].text(),/adsk\.fusion/);
+  } finally {
+    if(unmount)await unmount();cleanup.forEach(fn=>fn());URL.createObjectURL=create;URL.revokeObjectURL=revoke;
+    globalThis.setTimeout=timer;dom.window.HTMLAnchorElement.prototype.click=anchorClick;
+  }
+});

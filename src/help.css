@@ -1,0 +1,31 @@
+.info-dialog{width:min(640px,calc(100vw - 32px));padding:24px 28px;max-height:calc(100dvh - 32px)}
+.info-dialog .info-meaning{line-height:1.6;font-size:15px}
+.info-dialog .help-formula{margin:13px 0 0;padding:10px 12px;background:#f2f6f7;border:1px solid #dce6e8;border-radius:7px;font:12px/1.6 'IBM Plex Mono',monospace;overflow-wrap:anywhere;color:#284c57}
+.help-effects{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:18px}
+.info-dialog .help-effects section{margin:0;padding:13px 15px;border:1px solid #e0e8e7;border-radius:8px}
+.info-dialog .help-effects h3{font-size:12px;text-transform:none;letter-spacing:0;margin-bottom:5px}
+.info-dialog .help-effects p,.info-dialog .info-caution p{font-size:13px;line-height:1.55}
+.info-dialog .info-caution{margin-top:16px;padding:12px 14px}
+.help-figure{margin:18px 0 0;padding:7px 9px 11px;border:1px solid #dce7e5;border-radius:9px;background:#f8fbfa}
+.help-figure svg{display:block;width:100%;height:auto;color:#087f76;overflow:visible}
+.help-figure svg text{fill:#314e58;stroke:none;font:12px 'DM Sans',sans-serif}
+.help-figure .help-diagram-note{font-size:11px}
+.help-figure .help-dimension{stroke:#087f76;fill:none;stroke-width:1.3}
+.help-figure .help-dimension text{fill:#087f76;font-weight:600;paint-order:stroke;stroke:#f8fbfa;stroke-width:4px;stroke-linejoin:round}
+.help-figure .help-centre{stroke:#56747b;stroke-width:1;fill:none}
+.help-figure .help-centre text{font-size:10px}
+.help-figure .help-guide{fill:none;stroke:#9aadaf;stroke-width:1;stroke-dasharray:4 4}
+.help-figure .help-roller{fill:#dfe7e9;stroke:#516d75;stroke-width:2}
+.help-figure .help-disc{fill:#dbefea;stroke:#269184;stroke-width:2}
+.help-figure .help-disc-b{fill:#fae8dc;stroke:#ce7d47;stroke-width:2}
+.help-figure .help-hole{fill:#f8fbfa;stroke:#2b8f82;stroke-width:2}
+.help-figure .help-nominal{fill:none;stroke:#cc7b45;stroke-width:1.5;stroke-dasharray:5 3}
+.help-figure .help-leader{fill:none;stroke:#5e7c83;stroke-width:1}
+.help-figure .help-contact{fill:#087f76}
+.help-figure .help-normal{stroke:#ce7d47;stroke-width:2}
+.help-figure .help-angle{stroke:#087f76;stroke-width:1.5;fill:none}
+.help-figure figcaption{font-size:11px;color:#607a80;text-align:center;line-height:1.4}
+.backlash-panel{margin-bottom:22px}
+.backlash-panel .card-heading{flex-wrap:wrap}
+.backlash-panel .export-error{margin:14px 20px}
+@media(max-width:520px){.info-dialog{padding:19px 17px}.help-effects{grid-template-columns:1fr;gap:9px}.help-figure{padding:2px 2px 9px}.help-figure figcaption{font-size:10px}}
