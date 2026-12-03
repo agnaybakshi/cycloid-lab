@@ -6,6 +6,38 @@ export interface SavedDesign {
   id: string; name: string; notes: string; shortlisted: boolean;
   createdAt: string; updatedAt: string; parameters: Params;
 }
+export type DesignUpload =
+  | { kind: 'design'; name: string; parameters: Params }
+  | { kind: 'library'; designs: SavedDesign[] };
+
+/** Accept both JSON downloads offered by the workbench without rounding dimensions. */
+export function parseDesignUpload(text: string, filename: string): DesignUpload {
+  if (!/\.json$/i.test(filename)) throw new Error('Choose a .json design file or library backup.');
+  if (text.length > 5_000_000) throw new Error('JSON file exceeds the 5 MB limit.');
+  const cleanText = text.replace(/^\uFEFF/, '');
+  let data: unknown;
+  try { data = JSON.parse(cleanText); } catch { throw new Error('This is not a valid JSON file.'); }
+  const format = data && typeof data === 'object' && !Array.isArray(data)
+    ? (data as Record<string, unknown>).format : undefined;
+  if (format === 'cycloid-lab-library') return { kind: 'library', designs: parseLibrary(cleanText) };
+  if (format === 'cycloidal-lab-design') {
+    const name = filename.split(/[\\/]/).pop()!.replace(/\.json$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 80).trim() || 'Imported design';
+    return { kind: 'design', name, parameters: parseDesignJson(cleanText) };
+  }
+  throw new Error('Choose a Cycloid Lab design JSON or library backup exported by this simulator.');
+}
+
+export function mergeImportedDesigns(existing: SavedDesign[], imported: SavedDesign[], newId: () => string): SavedDesign[] {
+  if (existing.length + imported.length > 1000) throw new Error('The library can hold up to 1,000 designs. Remove or back up some designs first.');
+  const used = new Set(existing.map(row => row.id));
+  const rows = imported.map(row => {
+    let id = row.id;
+    while (used.has(id)) id = newId();
+    used.add(id);
+    return { ...row, id };
+  });
+  return [...rows, ...existing];
+}
 export function makeSavedDesign(p: Params, name: string, notes: string, id: string, now: string): SavedDesign {
   const cleanName = name.trim();
   if (!cleanName || cleanName.length > 80) throw new Error('Use a design name of 1–80 characters.');

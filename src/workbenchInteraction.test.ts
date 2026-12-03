@@ -5,6 +5,7 @@ import { JSDOM } from 'jsdom';
 import { DEFAULT_PARAMS, analyze, type Params } from './model';
 import { LIBRARY_KEY, parseLibrary } from './designLibrary';
 import { outputHoleDiameter } from './outputSizing';
+import { createDesignJson } from './export';
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/' });
 Object.assign(globalThis, { window: dom.window, document: dom.window.document, localStorage: dom.window.localStorage,
@@ -12,7 +13,7 @@ Object.assign(globalThis, { window: dom.window, document: dom.window.document, l
 const { createElement, act, useState } = await import('react');
 const { createRoot } = await import('react-dom/client');
 const { DesignLibraryPanel } = await import('./DesignLibraryPanel');
-const { ParameterPanel, ExportPanel } = await import('./App');
+const { default: App, ParameterPanel, ExportPanel } = await import('./App');
 const { HelpParamsProvider } = await import('./InfoButton');
 
 const input = (label:string) => document.querySelector(`[aria-label="${label}"]`) as HTMLInputElement;
@@ -30,6 +31,60 @@ async function mount(element:ReturnType<typeof createElement>) {
   await act(async()=>root.render(element));
   return async()=>{await act(async()=>root.unmount());host.remove();};
 }
+
+test('preset menu keeps the selected preset and tracks manual edits and restored parameters',async()=>{
+  let latest=DEFAULT_PARAMS;
+  let replace: (p:Params)=>void = ()=>{};
+  function Harness(){const [p,setP]=useState(DEFAULT_PARAMS);latest=p;replace=setP;return createElement(ParameterPanel,{p,setP});}
+  const unmount=await mount(createElement(Harness));
+  const select=()=>document.querySelector('#preset') as HTMLSelectElement;
+  try {
+    assert.equal(select().value,'compact');
+    for(const [key,count] of [['low',12],['paper',40],['compact',21]] as const){
+      await act(async()=>{select().value=key;select().dispatchEvent(new dom.window.Event('change',{bubbles:true}));});
+      assert.equal(select().value,key);
+      assert.equal(latest.N,count);
+      assert.equal(Number(input('Ring pitch diameter').value),2*latest.R);
+    }
+    await fill(input('Input speed'),'610');
+    await act(async()=>input('Input speed').dispatchEvent(new dom.window.FocusEvent('focusout',{bubbles:true})));
+    assert.equal(latest.rpm,610);
+    assert.equal(select().value,'custom');
+    await act(async()=>replace({...DEFAULT_PARAMS}));
+    assert.equal(select().value,'compact');
+    await act(async()=>replace({...DEFAULT_PARAMS,e:1.23456789}));
+    assert.equal(select().value,'custom');
+  } finally { await unmount(); }
+});
+
+test('header opens a local design JSON, preserves precision and keeps current design after a rejected upload',async()=>{
+  localStorage.clear();
+  const unmount=await mount(createElement(App));
+  const upload=async(file:File)=>{
+    const picker=input('Design JSON file');
+    Object.defineProperty(picker,'files',{configurable:true,value:[file]});
+    await act(async()=>{picker.dispatchEvent(new dom.window.Event('change',{bubbles:true}));await new Promise(resolve=>setTimeout(resolve,0));});
+    assert.equal(picker.value,'');
+  };
+  try {
+    assert.ok(document.querySelector('.brand-symbol svg.cycloid-logo'));
+    assert.match(document.querySelector('.brand')!.textContent!,/CYCLOIDAL GEAR BOX SIMULATOR AND GENERATOR/);
+    await click(button('Equations & sources'));
+    assert.ok(!document.body.textContent!.includes('Geometric inspiration:'));
+    assert.ok(!document.body.textContent!.includes('Interface inspiration:'));
+    const p={...DEFAULT_PARAMS,e:1.234567890123,outputClearance:.012345678901};
+    await upload(new File(['\uFEFF'+createDesignJson(p)],'My reducer.json',{type:'application/json'}));
+    assert.deepEqual(JSON.parse(localStorage.getItem('cycloid-lab-v1')!),p);
+    assert.equal(document.querySelector('[aria-current="page"]')!.textContent,'Overview');
+    assert.match(document.querySelector('.toast')!.textContent!,/My reducer.json loaded/);
+    assert.equal((document.querySelector('#preset') as HTMLSelectElement).value,'custom');
+    await upload(new File(['{"bad":true}'],'Bad design.json',{type:'application/json'}));
+    assert.match(document.querySelector('.toast')!.textContent!,/Import failed/);
+    assert.deepEqual(JSON.parse(localStorage.getItem('cycloid-lab-v1')!),p);
+    await upload(new File([createDesignJson(DEFAULT_PARAMS)],'Baseline.json',{type:'application/json'}));
+    assert.equal((document.querySelector('#preset') as HTMLSelectElement).value,'compact');
+  } finally { await unmount(); }
+});
 
 test('library saves, shortlists, loads, updates and restores a removed candidate without losing a later save',async()=>{
   localStorage.clear();let current:Params|null=null;

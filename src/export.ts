@@ -411,7 +411,7 @@ export function createDesignJson(p: Params) {
 export function parseDesignJson(text: string): Params {
   if (text.length > 100000) throw new Error('The design file is too large.');
   let parsed: unknown;
-  try { parsed = JSON.parse(text); } catch { throw new Error('This is not a valid JSON design file.'); }
+  try { parsed = JSON.parse(text.replace(/^\uFEFF/, '')); } catch { throw new Error('This is not a valid JSON design file.'); }
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Expected a Cycloidal Lab design object.');
   const object = parsed as Record<string, unknown>;
   const allowed = ['format', 'version', 'units', 'parameters'];

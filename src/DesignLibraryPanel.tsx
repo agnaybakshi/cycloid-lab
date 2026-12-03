@@ -3,7 +3,7 @@ import { Star, Save, Upload, Download, FolderOpen, Trash2, Undo2 } from 'lucide-
 import type { Params } from './model';
 import { validate } from './model';
 import { createDesignJson, downloadFile } from './export';
-import { LIBRARY_KEY, makeSavedDesign, parseLibrary, serializeLibrary, writeLibrary, type SavedDesign } from './designLibrary';
+import { LIBRARY_KEY, makeSavedDesign, mergeImportedDesigns, parseDesignUpload, parseLibrary, serializeLibrary, writeLibrary, type SavedDesign } from './designLibrary';
 import { formatNumber as fmt } from './precision';
 import { outputHoleDiameter } from './outputSizing';
 
@@ -14,14 +14,16 @@ export function DesignLibraryPanel({ p, onLoad }: { p: Params; onLoad: (p: Param
   const [selected, setSelected] = useState<string | null>(null), [onlyShortlist, setOnlyShortlist] = useState(false);
   const [message, setMessage] = useState(''), [error, setError] = useState('');
   const [undo, setUndo] = useState<SavedDesign | null>(null);
+  const [importing, setImporting] = useState(false);
+  const designsRef = useRef<SavedDesign[]>([]), importingRef = useRef(false);
   const fileInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    try { const raw = localStorage.getItem(LIBRARY_KEY); setDesigns(raw ? parseLibrary(raw) : []); setReady(true); }
+    try { const raw = localStorage.getItem(LIBRARY_KEY); const rows = raw ? parseLibrary(raw) : []; designsRef.current = rows; setDesigns(rows); setReady(true); }
     catch (e) { setLoadError(`Library could not be read. Existing saved data has been kept. ${e instanceof Error ? e.message : ''}`); }
   }, []);
   const persist = (next: SavedDesign[], text: string) => {
-    try { writeLibrary(localStorage, next); setDesigns(next); setMessage(text); setError(''); return true; }
-    catch { setError('Could not save to this browser. Storage may be full or disabled. Download a JSON backup before leaving.'); return false; }
+    try { writeLibrary(localStorage, next); designsRef.current = next; setDesigns(next); setMessage(text); setError(''); return true; }
+    catch { setMessage(''); setError('Could not save to this browser. Storage may be full or disabled. Your saved library has not changed. Download a JSON backup before leaving.'); return false; }
   };
   const save = (replace: boolean) => {
     try {
@@ -33,19 +35,31 @@ export function DesignLibraryPanel({ p, onLoad }: { p: Params; onLoad: (p: Param
     } catch (e) { setError(e instanceof Error ? e.message : 'Design could not be saved.'); }
   };
   const restore = async (file: File) => {
+    if (importingRef.current) return;
+    importingRef.current = true; setImporting(true); setMessage(''); setError('');
     try {
-      if (file.size > 5_000_000) throw new Error('Library exceeds the 5 MB limit.');
-      const imported = parseLibrary(await file.text());
-      // Merge as new entries. Never replace an existing design on an ID collision.
-      const existing = new Set(designs.map(d => d.id));
-      const rows = imported.map(d => ({ ...d, id: existing.has(d.id) ? crypto.randomUUID() : d.id }));
-      persist([...rows, ...designs], `${rows.length} designs imported; existing designs retained.`);
-    } catch (e) { setError(`Import failed: ${e instanceof Error ? e.message : 'invalid library'}`); }
+      if (file.size > 5_000_000) throw new Error('JSON file exceeds the 5 MB limit.');
+      const imported = parseDesignUpload(await file.text(), file.name);
+      const now = new Date().toISOString();
+      const rows = imported.kind === 'design'
+        ? [makeSavedDesign(imported.parameters, imported.name, '', crypto.randomUUID(), now)] : imported.designs;
+      // Read the latest library after the asynchronous file read, retaining any intervening saves.
+      const next = mergeImportedDesigns(designsRef.current, rows, () => crypto.randomUUID());
+      const single = imported.kind === 'design' ? next[0] : null;
+      if (persist(next, single ? `${single.name} loaded and saved to this browser.` : `${rows.length} designs imported; existing designs retained.`)) {
+        setOnlyShortlist(false);
+        if (single) {
+          setSelected(single.id); setName(single.name); setNotes(single.notes);
+          onLoad({ ...single.parameters }, single.name);
+        }
+      }
+    } catch (e) { setError(`Import failed: ${e instanceof Error ? e.message : 'invalid JSON file'}`); }
+    finally { importingRef.current = false; setImporting(false); }
   };
   const invalid = validate(p).some(i => i.severity === 'error');
   const visible = designs.filter(d => !onlyShortlist || d.shortlisted);
   return <section className="design-library">
-    <div className="section-intro"><span className="eyebrow">DESIGN LIBRARY</span><h2>Save candidates. Keep your shortlist.</h2><p>Saved on this browser and address. Download a library backup to move designs to another device or keep a separate copy.</p></div>
+    <div className="section-intro"><span className="eyebrow">DESIGN LIBRARY</span><h2>Save candidates. Keep your shortlist.</h2><p>Upload a design JSON from your computer to load and save it here, or upload a library backup to add its designs. Saved designs stay in this browser; download JSON to keep a portable copy.</p></div>
     {loadError && <p className="export-error" role="alert">{loadError}</p>}
     <section className="card library-save">
       <h3>Save the current parameters</h3>
@@ -55,7 +69,7 @@ export function DesignLibraryPanel({ p, onLoad }: { p: Params; onLoad: (p: Param
       {selected && <p className="card-note">Selected: {designs.find(d=>d.id===selected)?.name ?? 'removed design'}. Update replaces its parameters with the current workbench values.</p>}
     </section>
     {message && <p className="status-message" role="status">{message}</p>}{error && <p className="export-error" role="alert">{error}</p>}
-    <div className="library-toolbar"><label><input type="checkbox" checked={onlyShortlist} onChange={e=>setOnlyShortlist(e.target.checked)}/>Shortlist only ({designs.filter(d=>d.shortlisted).length})</label><div className="library-actions"><button className="button secondary" disabled={!ready} onClick={()=>downloadFile('cycloid-design-library.json',serializeLibrary(designs),'application/json')}><Download size={15}/>Back up library</button><button className="button secondary" disabled={!ready} onClick={()=>fileInput.current?.click()}><Upload size={15}/>Import library</button><input hidden ref={fileInput} type="file" accept=".json,application/json" onChange={e=>{const file=e.target.files?.[0];if(file)void restore(file);e.target.value='';}}/></div></div>
+    <div className="library-toolbar"><label><input type="checkbox" checked={onlyShortlist} onChange={e=>setOnlyShortlist(e.target.checked)}/>Shortlist only ({designs.filter(d=>d.shortlisted).length})</label><div className="library-actions"><button className="button secondary" disabled={!ready} onClick={()=>downloadFile('cycloid-design-library.json',serializeLibrary(designs),'application/json')}><Download size={15}/>Back up library</button><button className="button secondary" disabled={!ready || importing} onClick={()=>fileInput.current?.click()}><Upload size={15}/>{importing ? 'Reading JSON…' : 'Upload JSON'}</button><input hidden ref={fileInput} aria-label="Upload design or library JSON" type="file" accept=".json,application/json" disabled={!ready || importing} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void restore(file);}}/></div></div>
     {undo && <button className="button secondary" onClick={()=>{if(persist(designs.some(d=>d.id===undo.id)?designs:[undo,...designs],'Removal undone.'))setUndo(null);}}><Undo2 size={15}/>Undo last removal</button>}
     <div className="library-grid">{visible.map(d=><article className={`card saved-design ${selected===d.id?'selected':''}`} key={d.id}>
       <div className="saved-title"><h3>{d.name}</h3><button type="button" className={`shortlist-button ${d.shortlisted?'active':''}`} aria-label={`${d.shortlisted?'Remove':'Add'} ${d.name} ${d.shortlisted?'from':'to'} shortlist`} aria-pressed={d.shortlisted} onClick={()=>persist(designs.map(row=>row.id===d.id?{...row,shortlisted:!row.shortlisted}:row),'Shortlist updated.')}><Star size={19} fill={d.shortlisted?'currentColor':'none'}/></button></div>
