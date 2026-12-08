@@ -2,9 +2,9 @@
   "autodeskProduct": "Fusion360",
   "type": "script",
   "author": "Cycloid Lab",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": {
-    "": "Creates two closed fitted-spline discs and two circle-pattern sketches."
+    "": "Creates two smooth closed-spline discs and two circle-pattern sketches."
   },
   "supportedOS": "windows|mac",
   "editEnabled": true

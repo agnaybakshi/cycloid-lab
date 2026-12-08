@@ -1,3 +1,5 @@
+> Historical implementation. Superseded by the [8 December smooth DXF and fixed-NURBS exporter](smooth-cad-export-2026-12-08.md), which passed native Fusion import and extrusion.
+
 # Separate DXFs and native fitted splines — 30 November 2026
 
 The export page now produces four independent R2000 DXF documents: `cycloid-disc-A.dxf`, `cycloid-disc-B.dxf`, `ring-rollers.dxf`, and `output-pins.dxf`. The ZIP contains those files and an import README. No combined multi-part DXF is offered. Each file preserves its part's assembled XY coordinates; import each into a different Fusion sketch with millimetres and zero insertion offsets.

@@ -1,0 +1,67 @@
+{
+  "passed": true,
+  "fusion_version": "2707.1.23",
+  "script_import_seconds": 1.8752093999646604,
+  "native_messages": [
+    "DISC_A: 1 closed spline; native discrepancy 0.000000000 mm",
+    "DISC_A: 8 closed regions, 0 lines",
+    "DISC_B: 1 closed spline; native discrepancy 0.000000000 mm",
+    "DISC_B: 8 closed regions, 0 lines",
+    "RING_ROLLERS: 46 closed regions, 0 lines",
+    "OUTPUT_PINS: 6 closed regions, 0 lines"
+  ],
+  "script": [
+    {
+      "disc": "DISC_A",
+      "sketch_curves": 8,
+      "lines": 0,
+      "spline_type": "adsk::fusion::SketchFixedSpline",
+      "native_curve_error_mm": 2.1390168887322673e-14,
+      "side_faces": 8,
+      "total_faces": 10,
+      "volume_mm3": 24509.873380293033,
+      "z_start_mm": 0,
+      "thickness_mm": 5
+    },
+    {
+      "disc": "DISC_B",
+      "sketch_curves": 8,
+      "lines": 0,
+      "spline_type": "adsk::fusion::SketchFixedSpline",
+      "native_curve_error_mm": 2.1316571191421636e-14,
+      "side_faces": 8,
+      "total_faces": 10,
+      "volume_mm3": 24509.95965579045,
+      "z_start_mm": 8,
+      "thickness_mm": 5
+    }
+  ],
+  "script_total_seconds": 6.816559299943037,
+  "dxf": [
+    {
+      "disc": "DISC_A",
+      "sketch_curves": 8,
+      "lines": 0,
+      "spline_type": "adsk::fusion::SketchControlPointSpline",
+      "native_curve_error_mm": 6.531584628124504e-13,
+      "side_faces": 8,
+      "total_faces": 10,
+      "volume_mm3": 24509.873380291352,
+      "z_start_mm": 0,
+      "thickness_mm": 5
+    },
+    {
+      "disc": "DISC_B",
+      "sketch_curves": 8,
+      "lines": 0,
+      "spline_type": "adsk::fusion::SketchControlPointSpline",
+      "native_curve_error_mm": 6.190603585309873e-13,
+      "side_faces": 8,
+      "total_faces": 10,
+      "volume_mm3": 24509.95965578712,
+      "z_start_mm": 8,
+      "thickness_mm": 5
+    }
+  ],
+  "total_seconds": 15.162029099999927
+}

@@ -128,7 +128,7 @@ def inspect(row):
         assert not audit.errors and not audit.fixes, [(e.code, e.message) for e in audit.errors + audit.fixes]
         entities = list(doc.modelspace())
         assert doc.units == 4
-        assert all(e.dxftype() in {"LWPOLYLINE", "CIRCLE"} for e in entities)
+        assert all(e.dxftype() in {"SPLINE", "CIRCLE"} for e in entities)
         assert len({e.dxf.handle for e in entities}) == len(entities)
         assert all(e.dxf.owner == doc.modelspace().block_record_handle for e in entities)
         assert set(e.dxf.layer for e in entities) == {file["part"]}, "A DXF must contain only its named part"
@@ -142,14 +142,21 @@ def inspect(row):
     assert entity_count == n + 3*count + (4 if p["boreRadius"] > 0 else 2)
     max_vertex_error = max_hole_error = max_pitch_error = max_ring_gap_error = 0.0
     for index, layer in enumerate(LAYERS[:2]):
-        polylines = [e for e in groups[layer] if e.dxftype() == "LWPOLYLINE"]
+        splines = [e for e in groups[layer] if e.dxftype() == "SPLINE"]
         circles = [e for e in groups[layer] if e.dxftype() == "CIRCLE"]
-        assert len(polylines) == 1 and len(circles) == count + (1 if p["boreRadius"] > 0 else 0)
-        polyline = polylines[0]
-        assert polyline.closed and not polyline.has_arc
-        vertices = list(polyline.get_points("xy"))
-        assert len(vertices) == len(row["parameters"])
-        assert all(math.dist(vertices[j], vertices[(j+1) % len(vertices)]) > 1e-12 for j in range(len(vertices)))
+        assert len(splines) == 1 and len(circles) == count + (1 if p["boreRadius"] > 0 else 0)
+        spline = splines[0]
+        assert spline.closed and spline.dxf.flags == 11 and spline.dxf.degree == 3
+        assert len(spline.knots) == len(spline.control_points)+4
+        assert len(spline.fit_points) == 0
+        curve = spline.construction_tool()
+        span_count = len(spline.control_points)-3
+        start = spline.knots[3]
+        end = spline.knots[-4]
+        assert end-start == span_count
+        assert math.dist(curve.point(start),curve.point(end)) < 1e-9
+        params = [TAU*i/(span_count*4) for i in range(span_count*4)]
+        vertices = [tuple(v)[:2] for v in curve.points([start+t/TAU*(end-start) for t in params])]
         phi = theta + index * math.pi
         rotation = -phi/z
         center = (p["e"]*math.cos(phi), p["e"]*math.sin(phi))
@@ -157,7 +164,7 @@ def inspect(row):
             close(circles[0].dxf.radius, p["boreRadius"])
             close(math.dist(tuple(circles[0].dxf.center)[:2], center), 0)
             circles = circles[1:]
-        for vertex, t in zip(vertices, row["parameters"]):
+        for vertex, t in zip(vertices, params):
             max_vertex_error = max(max_vertex_error, math.dist(vertex, transform(profile(p, t), center, rotation)))
         for k, circle in enumerate(circles):
             angle = TAU*k/count + index*math.pi/z + rotation
@@ -170,7 +177,9 @@ def inspect(row):
             center_pin = tuple(roller.dxf.center)[:2]
             analytic_contact = transform(profile(p, TAU*k/n - rotation), center, rotation)
             close(math.dist(analytic_contact, center_pin), p["rollerRadius"]+p["profileClearance"])
-            minimum_distance = min(segment_distance(center_pin, vertex, vertices[(j+1) % len(vertices)]) for j, vertex in enumerate(vertices))
+            t = (TAU*k/n - rotation) % TAU
+            contact = tuple(curve.point(start+t/TAU*(end-start)))[:2]
+            minimum_distance = math.dist(center_pin,contact)
             max_ring_gap_error = max(max_ring_gap_error, abs(minimum_distance-p["rollerRadius"]-p["profileClearance"]))
     for layer, number, radius, pitch, center, rotation in [
         ("RING_ROLLERS", n, p["rollerRadius"], p["R"], (0, 0), 0),
@@ -182,13 +191,14 @@ def inspect(row):
             expected = (center[0]+pitch*math.cos(angle), center[1]+pitch*math.sin(angle))
             max_pitch_error = max(max_pitch_error, math.dist(tuple(entity.dxf.center)[:2], expected))
             close(entity.dxf.radius, radius)
-    assert max(max_vertex_error, max_hole_error, max_pitch_error) < 1e-10
+    assert max(max_hole_error, max_pitch_error) < 1e-10
+    assert max_vertex_error <= row["tolerance"]
     assert max_ring_gap_error <= row["tolerance"]
     return {"name": row["name"], "layout": "separate-files-common-assembly-origin", "input_angle_rad": theta,
             "entities": entity_count, "files": file_reports, "zip": zip_report,
-            "vertices_per_disc": len(row["parameters"]), "circles": n+3*count+(2 if p["boreRadius"] > 0 else 0),
+            "control_points_per_disc": len(spline.control_points), "circles": n+3*count+(2 if p["boreRadius"] > 0 else 0),
             "max_vertex_error_mm": max_vertex_error, "max_hole_error_mm": max_hole_error,
-            "max_pin_center_error_mm": max_pitch_error, "max_polygon_ring_gap_error_mm": max_ring_gap_error,
+            "max_pin_center_error_mm": max_pitch_error, "max_spline_ring_contact_error_mm": max_ring_gap_error,
             "profile_tolerance_mm": row["tolerance"], "ezdxf_errors": 0, "ezdxf_repairs": 0}
 
 
@@ -219,7 +229,7 @@ process.stdout.write(JSON.stringify(rows));
     destination.parent.mkdir(exist_ok=True)
     destination.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"Separate-part DXF/ZIP audit passed: {len(results)} cases, {4*len(results)} DXFs; zero parser errors or repairs. Report: {destination}")
-    print(f"Largest polygon ring-gap error: {max(r['max_polygon_ring_gap_error_mm'] for r in results):.9f} mm, versus 0.001 mm tolerance.")
+    print(f"Largest spline ring-contact error: {max(r['max_spline_ring_contact_error_mm'] for r in results):.9f} mm, versus 0.001 mm tolerance.")
 
 
 if __name__ == "__main__":

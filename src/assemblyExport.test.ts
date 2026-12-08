@@ -68,10 +68,12 @@ test('four independent DXFs each contain exactly one complete part with their ow
     assert.equal(dxf, createPartDxf(example, file.part, { tolerance: .001 }));
     for (const entity of es) {
       assert.ok(textValue(entity, 5)); assert.ok(textValue(entity, 330));
-      if (entity.type === 'LWPOLYLINE') {
+      if (entity.type === 'SPLINE') {
         const points = vertices(entity);
-        assert.equal(value(entity, 70), 1);
-        assert.equal(value(entity, 90), points.length);
+        assert.equal(value(entity, 70), 11);
+        assert.equal(value(entity, 71), 3);
+        assert.equal(value(entity, 72), points.length+4);
+        assert.equal(value(entity, 73), points.length);
         assert.ok(points.length > example.N * 8);
         for (let i = 0; i < points.length; i++) {
           const a = points[i], b = points[(i + 1) % points.length];
@@ -81,7 +83,7 @@ test('four independent DXFs each contain exactly one complete part with their ow
     }
     all.push(...es);
   }
-  assert.equal(all.filter(entity => entity.type === 'LWPOLYLINE').length, 2);
+  assert.equal(all.filter(entity => entity.type === 'SPLINE').length, 2);
   for (const part of ['DISC_A', 'DISC_B']) assert.equal(circles(all, part).length, 1 + example.outputCount);
   assert.equal(circles(all, 'RING_ROLLERS').length, example.N);
   assert.equal(circles(all, 'OUTPUT_PINS').length, example.outputCount);
@@ -112,8 +114,9 @@ test('exported assembled holes follow one output carrier and opposing eccentric 
         close(value(cs[k + 1], 40), example.outputPinRadius + example.e + example.outputClearance);
       }
       // Independent closed-form point at parameter zero, before rigid placement.
-      const profile = es.find(entity => entity.type === 'LWPOLYLINE' && layer(entity) === name)!;
-      const first = vertices(profile)[0], localX = example.R - example.e - example.rollerRadius - example.profileClearance;
+      const profile = es.find(entity => entity.type === 'SPLINE' && layer(entity) === name)!;
+      const poles = vertices(profile);
+      const first = {x:(poles[0].x+4*poles[1].x+poles[2].x)/6,y:(poles[0].y+4*poles[1].y+poles[2].y)/6}, localX = example.R - example.e - example.rollerRadius - example.profileClearance;
       const rotation = -angle / (example.N - 1);
       close(first.x, expected.x + localX * Math.cos(rotation));
       close(first.y, expected.y + localX * Math.sin(rotation));

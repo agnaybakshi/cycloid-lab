@@ -7,7 +7,7 @@ import { AssemblyPreview } from './AssemblyPreview';
 import { DEFAULT_PARAMS, analyze } from './model';
 import { assemblyDrawing } from './export';
 
-test('export UI offers only separate DXF parts and clearly distinguishes spline fit from polyline accuracy', () => {
+test('export UI offers only separate DXF parts and reports one smooth CAD outline and its geometric tolerance', () => {
   const p = { ...DEFAULT_PARAMS, N: 36, R: 34, e: .75, rollerRadius: 2.5, outputPinRadius: 2.5, outputPitchRadius: 22, boreRadius: 10.5, discThickness: 5, discGap: 1 };
   const html = renderToStaticMarkup(createElement(ExportPanel, { p, a: analyze(p, 120) }));
   assert.ok(html.indexOf('Download separate DXFs (ZIP)') < html.indexOf('Individual parts and data'));
@@ -15,8 +15,9 @@ test('export UI offers only separate DXF parts and clearly distinguishes spline 
   assert.ok(!html.includes('Download assembly DXF'));
   assert.ok(!html.includes('Download parts DXF'));
   assert.match(html, /separate sketch for each file/);
-  assert.match(html, /one closed fitted spline through calculated cycloid points/);
-  assert.match(html, /sampled fit check is separate from the DXF polyline bound/);
+  assert.match(html, /one fixed, smooth spline per disc/);
+  assert.match(html, /1 closed spline/);
+  assert.doesNotMatch(html, /DXF POLYLINE|DXF polylines retain segmented edges/);
   assert.match(html, /input angle fixed at 0°/);
   assert.match(html, /value="0.001"/);
   assert.match(html, /starting at z = <b>6.000 mm<\/b>/);

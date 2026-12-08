@@ -26,10 +26,10 @@ for (const [name, params] of [['compact', DEFAULT_PARAMS], ['reference-36-pin', 
   await mkdir(directory, { recursive: true });
   await writeFile(`${directory}/CycloidLabImport.py`, createFusionScript(params, { tolerance: .001 }));
   await writeFile(`${directory}/CycloidLabImport.manifest`, JSON.stringify({
-    autodeskProduct: 'Fusion360', type: 'script', author: 'Cycloid Lab', version: '1.1.0',
-    description: { '': 'Creates two closed fitted-spline discs and two circle-pattern sketches.' },
+    autodeskProduct: 'Fusion360', type: 'script', author: 'Cycloid Lab', version: '2.0.0',
+    description: { '': 'Creates two smooth closed-spline discs and two circle-pattern sketches.' },
     supportedOS: 'windows|mac', editEnabled: true,
   }, null, 2));
 }
 await writeFile('examples/reference-36-pin-design.json', createDesignJson(reference));
-console.log('Generated four separate part DXFs per design, ZIP bundles, fitted-spline Fusion scripts and SVG previews in examples/.');
+console.log('Generated four separate part DXFs per design, ZIP bundles, smooth NURBS Fusion scripts and SVG previews in examples/.');

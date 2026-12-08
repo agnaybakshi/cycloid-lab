@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_PARAMS, profilePoint, validate, type Point } from './model';
-import { adaptiveProfile, assemblyDrawing, createDxf, createSvg, createProfileCsv, createDesignJson, parseDesignJson, createOpenScad, createFusionScript } from './export';
+import { adaptiveProfile, assemblyDrawing, smoothAssemblyDrawing, createDxf, createSvg, createProfileCsv, createDesignJson, parseDesignJson, createOpenScad, createFusionScript } from './export';
 
 function segmentDistance(p: Point, a: Point, b: Point) {
   const x = b.x - a.x, y = b.y - a.y;
@@ -35,8 +35,9 @@ test('DXF closes profile and declares mm while B holes have independent indexing
   const a = createDxf(p, { disc: 'A' });
   const b = createDxf(p, { disc: 'B' });
   assert.match(a, /\$INSUNITS\r\n\s*70\r\n4/);
-  assert.match(a, /LWPOLYLINE/);
-  assert.match(a, /70\r\n1\r\n\s*10/);
+  assert.match(a, /SPLINE/);
+  assert.doesNotMatch(a, /LWPOLYLINE/);
+  assert.match(a, /70\r\n11\r\n\s*71\r\n3/);
   assert.equal((a.match(/\r\nCIRCLE\r\n/g) || []).length, p.outputCount + 1);
   const circleCentres = (text: string) => [...text.matchAll(/AcDbCircle\r\n\s*10\r\n([^\r]+)\r\n\s*20\r\n([^\r]+)/g)].map(m => ({ x: Number(m[1]), y: Number(m[2]) }));
   const ca = circleCentres(a)[1], cb = circleCentres(b)[1];
@@ -115,14 +116,14 @@ test('coarse approximation cannot silently cut through an otherwise valid output
   assert.doesNotThrow(() => createDxf(p, { tolerance: .001 }));
 });
 
-test('native Fusion fitted-spline export preserves all four part groups and explicit unit conversion', () => {
+test('native Fusion fixed-spline export preserves all four part groups and explicit unit conversion', () => {
   const p = { ...DEFAULT_PARAMS, outputPinRadius: 3.123456789, outputClearance: .102345678 };
   const options = { tolerance: .001, inputAngle: .371 };
   const script = createFusionScript(p, options);
   const payload = JSON.parse(/DATA = json\.loads\(r'''([^]*?)'''\)/.exec(script)![1]);
-  const drawing = assemblyDrawing(p, { ...options, tolerance: options.tolerance / 4 });
+  const {drawing,splines,spline} = smoothAssemblyDrawing(p, options);
   assert.equal(payload.units, 'mm');
-  assert.equal(payload.profileBound, drawing.sample.maxErrorBound);
+  assert.equal(payload.profileBound, spline.maxErrorBound);
   assert.equal(payload.requestedTolerance, options.tolerance);
   assert.equal(payload.lobes, p.N - 1);
   assert.deepEqual(payload.groups.map((group: { name: string }) => group.name), ['DISC_A','DISC_B','RING_ROLLERS','OUTPUT_PINS']);
@@ -133,18 +134,22 @@ test('native Fusion fitted-spline export preserves all four part groups and expl
       if (entity.kind === 'circle') {
         assert.deepEqual(group.entities[index].center, [entity.center.x, entity.center.y]);
         assert.equal(group.entities[index].radius, entity.radius);
-      } else assert.deepEqual(group.entities[index].points, entity.points.map(point => [point.x, point.y]));
+      } else {
+        assert.deepEqual(group.entities[index].points, splines[group.name].controlPoints.map(point => [point.x, point.y]));
+        assert.deepEqual(group.entities[index].knots, splines[group.name].knots);
+      }
     });
   }
   assert.match(script, /xy\[0\] \/ 10\.0, xy\[1\] \/ 10\.0/);
   assert.match(script, /entity\['radius'\] \/ 10\.0/);
-  assert.match(script, /sketchFittedSplines\.add\(/);
-  assert.match(script, /\.isClosed\s*=\s*True/);
+  assert.match(script, /sketchFixedSplines\.addByNurbsCurve\(/);
+  assert.match(script, /NurbsCurve3D\.createNonRational/);
+  assert.doesNotMatch(script, /sketchFittedSplines\.add/);
   assert.doesNotMatch(script, /sketchLines\.add|lines\.addByTwoPoints/);
   assert.match(script, /documents\.add\(adsk\.core\.DocumentTypes\.FusionDesignDocumentType\)/);
   // Fusion's root component rejects the ordinary component name setter at runtime.
   assert.doesNotMatch(script, /^\s*(?:root|design\.rootComponent)\.name\s*=/m);
-  assert.match(script, /if regions != expected:/);
+  assert.match(script, /if regions != expected/);
   assert.ok(!/^(?!#).*\b(?:import (?:requests|urllib|subprocess)|open\()/m.test(script));
-  assert.throws(() => createFusionScript(p, { tolerance: .00001 }), /0\.00004/);
+  assert.throws(() => createFusionScript(p, { tolerance: .000001 }), /0\.00001/);
 });

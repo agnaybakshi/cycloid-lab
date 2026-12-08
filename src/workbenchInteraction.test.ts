@@ -138,7 +138,7 @@ test('separate-parts download creates a ZIP and individual DXFs through connecte
   let unmount:undefined|(()=>Promise<void>);
   try {
     unmount=await mount(createElement(ExportPanel,{p:DEFAULT_PARAMS,a:analyze(DEFAULT_PARAMS,120)}));
-    assert.equal(input('Profile chord tolerance').value,'0.001');
+    assert.equal(input('Profile export tolerance').value,'0.001');
     await click(button('Download separate DXFs (ZIP)'));
     assert.deepEqual(filenames,['cycloid-separate-parts.zip']);
     const zip=new Uint8Array(await contents[0].arrayBuffer());

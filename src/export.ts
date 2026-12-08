@@ -2,8 +2,9 @@ import { profilePoint, validate, type Params, type Point } from './model';
 import { DXF_TEMPLATE } from './dxfTemplate';
 import { createZip } from './zip';
 import { renderFusionScript } from './fusionScript';
+import { createCadSpline, flattenCadSpline, secondDerivativeBound, type CadSpline } from './cadSpline';
 
-/** Manufacturing-neutral exports. Profiles are bounded-error polygons, not exact BREP. */
+/** Smooth spline CAD exports and separate bounded-error polygon visual formats. */
 export interface ExportOptions { disc?: 'A' | 'B'; tolerance?: number }
 export interface AssemblyExportOptions {
   tolerance?: number;
@@ -31,7 +32,7 @@ export interface SampledProfile {
   tolerance: number;
   maxErrorBound: number;
   maxObservedError: number;
-  /** Vertices before certified simplification; CAD output uses points.length. */
+  /** Vertices before certified simplification; polygon formats use points.length. */
   sourcePointCount: number;
 }
 const TAU = 2 * Math.PI;
@@ -46,32 +47,6 @@ const PARAMETER_KEYS = [
 function valid(p: Params) {
   const errors = validate(p).filter(item => item.severity === 'error');
   if (errors.length) throw new Error(errors.map(item => item.message).join(' '));
-}
-
-function cosineRange(a: number, b: number) {
-  let low = Math.min(Math.cos(a), Math.cos(b));
-  let high = Math.max(Math.cos(a), Math.cos(b));
-  if (Math.ceil(a / TAU) <= Math.floor(b / TAU)) high = 1;
-  if (Math.ceil((a - Math.PI) / TAU) <= Math.floor((b - Math.PI) / TAU)) low = -1;
-  return { low, high };
-}
-
-/**
- * A conservative local upper bound for |q''(t)|. With v=c', a=c'', j=c''',
- * T=v/|v| and P=I-TT^T, T'=Pa/|v|. Differentiating gives
- * |T''| <= |j|/|v| + 2|a|²/|v|², since ||P'||=|T'|.
- * q=c-d*n therefore obeys the bound below. The interpolation error is <=Mh²/8.
- */
-function secondDerivativeBound(p: Params, start: number, end: number) {
-  const n = p.N;
-  const range = cosineRange((n - 1) * start, (n - 1) * end);
-  const speedSquared = p.R ** 2 + (n * p.e) ** 2 - 2 * p.R * n * p.e * range.high;
-  const speed = Math.sqrt(Math.max(0, speedSquared));
-  const accelSquared = p.R ** 2 + (n ** 2 * p.e) ** 2 - 2 * p.R * n ** 2 * p.e * range.low;
-  const jerk = Math.sqrt(p.R ** 2 + (n ** 3 * p.e) ** 2 - 2 * p.R * n ** 3 * p.e * range.low);
-  if (!(speed > 0)) throw new Error('The profile has a zero-speed generating curve.');
-  return (Math.sqrt(Math.max(0, accelSquared)) + (p.rollerRadius + p.profileClearance)
-    * (jerk / speed + 2 * accelSquared / speedSquared)) * (1 + 1e-12);
 }
 
 function distanceToSegment(p: Point, a: Point, b: Point) {
@@ -114,7 +89,7 @@ function simplifyProfile(points: Point[], parameters: number[], toothStarts: num
 }
 
 /** Reject finite-tolerance polygons that cannot be extruded with their holes. */
-function checkExportTopology(p: Params, points: Point[]) {
+function checkExportTopology(p: Params, points: Point[], holeMargin = 0) {
   const count = points.length;
   const extent = points.reduce((v, point) => Math.max(v, Math.abs(point.x), Math.abs(point.y)), 0);
   const cellSize = Math.max(1e-6, 2 * extent / Math.sqrt(count));
@@ -160,7 +135,7 @@ function checkExportTopology(p: Params, points: Point[]) {
   for (const circle of circles) {
     let closest = Infinity;
     for (let i = 0; i < count; i++) closest = Math.min(closest, distanceToSegment(circle.center,points[i],points[(i+1)%count]));
-    if (!inside(circle.center) || closest <= circle.radius + 1e-10)
+    if (!inside(circle.center) || closest <= circle.radius + holeMargin + 1e-10)
       throw new Error('An exported hole touches or crosses the disc outline at this tolerance. Reduce the export tolerance or increase the ligament.');
   }
 }
@@ -292,17 +267,22 @@ export function assemblyDrawing(p: Params, options: AssemblyExportOptions = {}):
 }
 
 /** Complete AutoCAD 2000 structure; Fusion rejects otherwise readable minimal files. */
-function drawingDxf(entities: DrawingEntity[], comment: string) {
+function drawingDxf(entities: DrawingEntity[], comment: string, splines: Record<string, CadSpline>) {
   const bounds = drawingBounds(entities);
   let next: number = DXF_TEMPLATE.firstEntityHandle;
   const handle = () => (next++).toString(16).toUpperCase();
   const codes: (string | number)[] = [999, comment];
   for (const entity of entities) {
-    codes.push(0, entity.kind === 'polyline' ? 'LWPOLYLINE' : 'CIRCLE', 5, handle(),
+    codes.push(0, entity.kind === 'polyline' ? 'SPLINE' : 'CIRCLE', 5, handle(),
       330, DXF_TEMPLATE.modelSpaceHandle, 100, 'AcDbEntity', 8, entity.layer);
     if (entity.kind === 'polyline') {
-      codes.push(100, 'AcDbPolyline', 90, entity.points.length, 70, 1);
-      for (const point of entity.points) codes.push(10, number(point.x), 20, number(point.y));
+      const spline = splines[entity.layer];
+      if (!spline) throw new Error('Missing smooth CAD outline. Segmented DXF fallback is disabled.');
+      codes.push(100, 'AcDbSpline', 210, 0, 220, 0, 230, 1,
+        70, 11, 71, 3, 72, spline.knots.length, 73, spline.controlPoints.length, 74, 0,
+        42, '0.0000000001', 43, '0.0000000001', 44, '0.0000000001');
+      for (const knot of spline.knots) codes.push(40, number(knot));
+      for (const point of spline.controlPoints) codes.push(10, number(point.x), 20, number(point.y), 30, 0);
     } else codes.push(100, 'AcDbCircle', 10, number(entity.center.x), 20, number(entity.center.y), 30, 0, 40, number(entity.radius));
   }
   const prefix = DXF_TEMPLATE.prefix
@@ -316,8 +296,26 @@ function drawingDxf(entities: DrawingEntity[], comment: string) {
 export function createDxf(p: Params, options: ExportOptions = {}) {
   const disc = options.disc ?? 'A';
   const sample = adaptiveProfile(p, options.tolerance);
+  const spline = checkedCadSpline(p, options.tolerance);
   return drawingDxf(discEntities(p, sample, disc, { x: 0, y: 0 }, 0),
-    `Cycloidal Lab disc ${disc}; mm; profile deviation <= ${number(sample.maxErrorBound)} mm; exact circles. One complete disc per layer.`);
+    `Cycloid Lab disc ${disc}; mm; ONE closed periodic cubic SPLINE; deviation bound ${number(spline.maxErrorBound)} mm; exact circles.`,
+    { [`DISC_${disc}`]: spline });
+}
+
+function checkedCadSpline(p: Params, tolerance?: number) {
+  const spline = createCadSpline(p,tolerance), polygon = flattenCadSpline(spline);
+  checkExportTopology(p,polygon.points,polygon.maxErrorBound);
+  return spline;
+}
+
+/** The same control geometry is used in DXF and in Fusion, with no refitting. */
+export function smoothAssemblyDrawing(p: Params, options: AssemblyExportOptions = {}) {
+  const drawing = assemblyDrawing(p, options), spline = checkedCadSpline(p, options.tolerance);
+  const splines: Record<string, CadSpline> = {};
+  for (const {layer, origin, rotation} of drawing.placements) if (layer.startsWith('DISC_')) {
+    splines[layer] = { ...spline, controlPoints: spline.controlPoints.map(point => transformed(point, origin, rotation)) };
+  }
+  return { drawing, splines, spline };
 }
 
 export const DXF_PARTS = ['DISC_A', 'DISC_B', 'RING_ROLLERS', 'OUTPUT_PINS'] as const;
@@ -330,10 +328,10 @@ const partFileNames: Record<DxfPart, string> = {
 };
 /** Separate complete parts, all in the same assembled XY coordinate system. */
 export function createPartDxfFiles(p: Params, options: PartDxfOptions = {}): PartDxfFile[] {
-  const drawing = assemblyDrawing(p, { ...options, layout: 'assembly' });
+  const {drawing, splines, spline} = smoothAssemblyDrawing(p, { ...options, layout: 'assembly' });
   return DXF_PARTS.map(part => ({ part, name: partFileNames[part],
     content: drawingDxf(drawing.entities.filter(entity => entity.layer === part),
-      `Cycloid Lab ${part} only; mm; common assembly origin; input angle ${number(drawing.inputAngle)} rad; polyline deviation <= ${number(drawing.sample.maxErrorBound)} mm; exact circles. Import into its own sketch.`),
+      `Cycloid Lab ${part} only; mm; common assembly origin; input angle ${number(drawing.inputAngle)} rad; closed periodic cubic SPLINE; deviation bound ${number(spline.maxErrorBound)} mm; exact circles. Import into its own sketch.`, splines),
   }));
 }
 export function createPartDxf(p: Params, part: DxfPart, options: PartDxfOptions = {}): string {
@@ -342,28 +340,28 @@ export function createPartDxf(p: Params, part: DxfPart, options: PartDxfOptions 
   return file.content;
 }
 export function createDxfReadme(p: Params, options: PartDxfOptions = {}): string {
-  return `Cycloid Lab - four separate DXF parts\n\nUnits: millimetres. Input phase: ${number(options.inputAngle ?? 0)} radians.\nAll files use the same assembly origin and XY axes. Keep insertion offsets at zero.\n\ncycloid-disc-A.dxf: Disc A outline, bore and ${p.outputCount} output holes.\ncycloid-disc-B.dxf: Disc B outline, bore and ${p.outputCount} correctly indexed output holes.\nring-rollers.dxf: ${p.N} ring roller outside circles.\noutput-pins.dxf: ${p.outputCount} output roller outside circles.\n\nFusion: Insert each file into a separate sketch. Do not combine the files in one sketch.\nExtrude A from z=0 by ${number(p.discThickness)} mm.\nExtrude B from z=${number(p.discThickness + p.discGap)} mm by ${number(p.discThickness)} mm.\nRoller circles specify outside contact diameters, not bearing bores or race details.\n\nDXF cycloid outlines are closed line-segment polylines (requested approximation tolerance ${number(options.tolerance ?? .001)} mm). For a smooth outline and fewer extrusion faces, use the separate Fusion fitted-spline script. Its interpolation is checked inside Fusion and is not covered by the DXF polyline error bound.\n`;
+  return `Cycloid Lab - four separate DXF parts\n\nUnits: millimetres. Input phase: ${number(options.inputAngle ?? 0)} radians.\nAll files use the same assembly origin and XY axes. Keep insertion offsets at zero.\n\ncycloid-disc-A.dxf: Disc A outline, bore and ${p.outputCount} output holes.\ncycloid-disc-B.dxf: Disc B outline, bore and ${p.outputCount} correctly indexed output holes.\nring-rollers.dxf: ${p.N} ring roller outside circles.\noutput-pins.dxf: ${p.outputCount} output roller outside circles.\n\nFusion: Insert each file into a separate sketch. Do not combine the files in one sketch.\nExtrude A from z=0 by ${number(p.discThickness)} mm.\nExtrude B from z=${number(p.discThickness + p.discGap)} mm by ${number(p.discThickness)} mm.\nRoller circles specify outside contact diameters, not bearing bores or race details.\n\nEach cycloid outline is ONE closed periodic cubic SPLINE (requested profile tolerance ${number(options.tolerance ?? .001)} mm). Holes and roller/pin outlines are exact CIRCLE entities. Do not explode the spline into line segments. The Fusion script imports identical spline geometry directly. Download fresh exports: old polyline DXFs are not converted automatically.\n`;
 }
 export function createDxfBundle(p: Params, options: PartDxfOptions = {}): Uint8Array<ArrayBuffer> {
   const files = createPartDxfFiles(p, options);
   return createZip([...files, { name: 'README.txt', content: createDxfReadme(p, options) }]);
 }
 
-/** Native Fusion: one periodic fitted spline per disc, independently checked inside Fusion. */
+/** Native Fusion: identical periodic NURBS geometry, without a fit-point solver. */
 export function createFusionScript(p: Params, options: AssemblyExportOptions = {}) {
   const requestedTolerance = options.tolerance ?? .001;
-  if (!Number.isFinite(requestedTolerance) || requestedTolerance < .00004 || requestedTolerance > .25)
-    throw new Error('Fusion spline check tolerance must be between 0.00004 and 0.25 mm.');
-  // The denser bounded polygon is a reference, not the final Fusion geometry.
-  const drawing = assemblyDrawing(p, { ...options, tolerance: requestedTolerance / 4 });
+  if (!Number.isFinite(requestedTolerance) || requestedTolerance < .00001 || requestedTolerance > .25)
+    throw new Error('Fusion spline check tolerance must be between 0.00001 and 0.25 mm.');
+  const {drawing, splines, spline} = smoothAssemblyDrawing(p, options);
   return renderFusionScript({
     units: 'mm', layout: drawing.layout, inputAngle: drawing.inputAngle,
     thickness: p.discThickness, discBStart: p.discThickness + p.discGap,
-    lobes: p.N - 1, requestedTolerance, profileBound: drawing.sample.maxErrorBound,
+    lobes: p.N - 1, requestedTolerance, profileBound: spline.maxErrorBound,
     groups: drawing.placements.map(({ layer }) => ({ name: layer,
       entities: drawing.entities.filter(entity => entity.layer === layer).map(entity => entity.kind === 'circle'
         ? { kind: 'circle' as const, center: [entity.center.x, entity.center.y], radius: entity.radius }
-        : { kind: 'polyline' as const, points: entity.points.map(point => [point.x, point.y]) }) })),
+        : { kind: 'spline' as const, knots: splines[layer].knots,
+          points: splines[layer].controlPoints.map(point => [point.x, point.y]) }) })),
   });
 }
 
@@ -380,7 +378,7 @@ export function createAssemblySvg(p: Params, options: AssemblyExportOptions = {}
       : `<path d="${entity.points.map((point, i) => `${i ? 'L' : 'M'}${number(point.x)} ${number(point.y)}`).join(' ')} Z"/>`);
     return `<g id="${layer}" stroke="${color}">\n${paths.join('\n')}\n</g>`;
   });
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${number(width)}mm" height="${number(height)}mm" viewBox="${number(left)} ${number(top)} ${number(width)} ${number(height)}">\n<title>Cycloidal Lab two-disc ${drawing.layout} drawing - millimetres</title>\n<desc>Both cycloidal discs, ${p.N} ring roller outside circles and ${p.outputCount} output pin outside circles. Profile deviation bound ${number(drawing.sample.maxErrorBound)} mm. Positive Y upward; SVG view is inverted to preserve this convention. ${drawing.layout === 'assembly' ? 'Plan projection only; the discs overlap because they occupy separate axial planes. Do not extrude all overlapping loops as one sketch.' : 'Component groups are separated for individual sketch extrusion. Their separation is drawing layout, not assembly position.'} For Fusion, import each separate part DXF into its own sketch, or use the fitted-spline script for smooth outlines. No bearing bores or race details are specified by this file.</desc>\n<g transform="scale(1 -1)" fill="none" stroke-width="0.08">\n${groups.join('\n')}\n</g>\n</svg>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="${number(width)}mm" height="${number(height)}mm" viewBox="${number(left)} ${number(top)} ${number(width)} ${number(height)}">\n<title>Cycloidal Lab two-disc ${drawing.layout} drawing - millimetres</title>\n<desc>Both cycloidal discs, ${p.N} ring roller outside circles and ${p.outputCount} output pin outside circles. Profile deviation bound ${number(drawing.sample.maxErrorBound)} mm. Positive Y upward; SVG view is inverted to preserve this convention. ${drawing.layout === 'assembly' ? 'Plan projection only; the discs overlap because they occupy separate axial planes. Do not extrude all overlapping loops as one sketch.' : 'Component groups are separated for individual sketch extrusion. Their separation is drawing layout, not assembly position.'} For Fusion, import each separate part DXF into its own sketch, or use the smooth-spline script. No bearing bores or race details are specified by this file.</desc>\n<g transform="scale(1 -1)" fill="none" stroke-width="0.08">\n${groups.join('\n')}\n</g>\n</svg>\n`;
 }
 
 export function createSvg(p: Params, options: ExportOptions = {}) {

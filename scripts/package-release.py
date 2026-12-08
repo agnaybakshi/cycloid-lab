@@ -31,7 +31,7 @@ local_repair_scripts = {
 
 def include_source_file(file):
     """Keep historical exports and user-specific CAD out of source releases."""
-    if not file.is_file() or '__pycache__' in file.parts:
+    if not file.is_file() or '__pycache__' in file.parts or '.local.' in file.name:
         return False
     relative = file.relative_to(root)
     if relative.parts[0] == 'examples':

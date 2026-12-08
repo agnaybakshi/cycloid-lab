@@ -378,11 +378,11 @@ export const RESULT_HELP: Record<string, HelpContent> = {
     meaning: "Power and nominal loads for the imposed speed and torque, with sampled cycle means and peaks.",
     caution: "Peaks can lie between samples. More samples do not supply missing bearing or compliance physics.",
 },
-  "Profile chord tolerance": {
-    meaning: "Allowed distance error between the analytic profile and the straight segments in a DXF or SVG outline.",
-    increase: "Fewer segments and smaller files, with more profile error.",
-    decrease: "Closer curve approximation, but more segments and slower CAD import.",
-    caution: "Fusion fitted splines need their own fit check. Decimal places, approximation error and manufacturing accuracy differ; this setting does not add running clearance.",
+  "Profile export tolerance": {
+    meaning: "Maximum allowed geometric deviation from the calculated profile. DXF and Fusion use smooth splines; SVG uses straight segments.",
+    increase: "Simpler curves and smaller files, but a less accurate profile.",
+    decrease: "Closer approximation with more spline control points and larger files; the outline remains one curve.",
+    caution: "This is a CAD approximation setting, not printer accuracy or running clearance. Default: 0.001 mm.",
 },
   "Disc to export": {
     meaning: "Chooses A or B for the individual SVG and profile CSV downloads.",
@@ -394,14 +394,14 @@ export const RESULT_HELP: Record<string, HelpContent> = {
 },
   "Separate DXF files": {
     meaning: "Four files: Disc A with holes, Disc B with holes, all ring rollers and all output pins. The ZIP contains these files and import instructions.",
-    caution: "Import each file into its own sketch in millimetres, at zero insertion offset. DXF disc outlines are polylines; use the Fusion script for fitted-spline outlines.",
+    caution: "Import each file into its own sketch in millimetres, at zero insertion offset. Each disc has one closed SPLINE outline plus exact CIRCLE holes. Do not explode the spline into lines.",
 },
-  "Fusion closed fitted splines": {
-    meaning: "One closed fitted spline through calculated points forms each cycloid outline. Circular bores and output holes remain exact circles; both pin patterns get separate sketches.",
-    caution: "Fitting can deviate between points. The script checks the fitted curve inside Fusion separately from the DXF polyline bound. Import does not automatically extrude or save the design.",
+  "Fusion smooth closed splines": {
+    meaning: "Imports the same closed cubic spline as DXF, fixed in the sketch to avoid a large fit-point solve. Holes are circles; both pin patterns get separate sketches.",
+    caution: "Regenerate the export to change the fixed outline. Native curve fidelity and closed regions are checked. Import does not extrude or save automatically.",
 },
   "Import and extrude in Fusion": {
-    meaning: "Extract the ZIP, insert each part DXF into its own sketch in millimetres at zero offset, then extrude each disc separately. Use the script for smooth spline outlines.",
+    meaning: "Extract the ZIP, insert each part DXF into its own sketch in millimetres at zero offset, then extrude each disc separately. Both formats retain smooth spline outlines.",
     caution: "Roller circles specify contact ODs and centres; bearing interiors and axial parts need separate CAD detail.",
 },
   'Ring contact': { ...loss, meaning: 'Mean sliding loss assigned to contacts between the disc profiles and nonspinning ring pins.' },

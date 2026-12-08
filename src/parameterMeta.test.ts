@@ -46,7 +46,7 @@ test('every parameter has a specific explanation and preserves its value through
   assert.equal(PARAMETER_META.churningCoeff.unit, 'W/(rad/s)³');
   for (const title of ['Ring and output loads through one input turn', 'Minimum convex profile radius',
     'Profile regularity margin', 'Ring vs. output force', 'Cycle resolution', 'Input shaft angle',
-    'Playback speed', 'Profile chord tolerance', 'Study variable', 'Sweep start', 'Sweep end', 'Disc to export']) {
+    'Playback speed', 'Profile export tolerance', 'Study variable', 'Sweep start', 'Sweep end', 'Disc to export']) {
     assert.ok(RESULT_HELP[title]?.meaning.length > 20, title);
   }
 });

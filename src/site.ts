@@ -2,7 +2,7 @@ import { SITE_GUIDES, type SiteGuide } from './siteContent';
 
 export const SITE_URL = 'https://agnaybakshi.github.io/cycloid-lab/';
 export const REPOSITORY_URL = 'https://github.com/agnaybakshi/cycloid-lab';
-export const CONTENT_UPDATED = '2026-12-03';
+export const CONTENT_UPDATED = '2026-12-08';
 export const HOME_TITLE = 'Cycloidal Gearbox Simulator & CAD Generator | Cycloid Lab';
 export const HOME_DESCRIPTION = 'Free, open-source two-phase cycloidal gearbox simulator. Explore geometry, pressure angle and estimated backlash; generate separate DXF parts and Fusion profiles.';
 const AUTHOR = { '@type': 'Person', name: 'Agnay Bakshi', url: 'https://github.com/agnaybakshi' };
@@ -15,7 +15,7 @@ export function siteBase(base = '/'): string {
   return base;
 }
 const jsonScript = (data: unknown) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
-const byline = () => `<p class="site-byline">Created and maintained by <a href="${AUTHOR.url}">Agnay Bakshi</a> · Updated <time datetime="${CONTENT_UPDATED}">3 December 2026</time></p>`;
+const byline = () => `<p class="site-byline">Created and maintained by <a href="${AUTHOR.url}">Agnay Bakshi</a> · Updated <time datetime="${CONTENT_UPDATED}">8 December 2026</time></p>`;
 
 export function siteHead(base: string, guide?: SiteGuide, verification = ''): string {
   siteBase(base);

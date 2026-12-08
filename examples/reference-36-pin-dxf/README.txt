@@ -13,4 +13,4 @@ Extrude A from z=0 by 5.000000 mm.
 Extrude B from z=6.000000 mm by 5.000000 mm.
 Roller circles specify outside contact diameters, not bearing bores or race details.
 
-DXF cycloid outlines are closed line-segment polylines (requested approximation tolerance 0.001000 mm). For a smooth outline and fewer extrusion faces, use the separate Fusion fitted-spline script. Its interpolation is checked inside Fusion and is not covered by the DXF polyline error bound.
+Each cycloid outline is ONE closed periodic cubic SPLINE (requested profile tolerance 0.001000 mm). Holes and roller/pin outlines are exact CIRCLE entities. Do not explode the spline into line segments. The Fusion script imports identical spline geometry directly. Download fresh exports: old polyline DXFs are not converted automatically.

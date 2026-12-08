@@ -86,15 +86,15 @@ offset factor = 1 − (r + c) κ_b</code></pre>
   {
     slug: 'fusion-export',
     title: 'Export Cycloidal Gear Profiles to Fusion: DXF and Splines | Cycloid Lab',
-    description: 'Export separate cycloid discs, ring rollers and output pins to Fusion. Understand millimetre units, output-hole sizing, fitted splines and CAD tolerance.',
+    description: 'Export separate cycloid discs, ring rollers and output pins to Fusion. Understand millimetre units, output-hole sizing, smooth splines and CAD tolerance.',
     heading: 'How to export a cycloidal profile to Fusion',
-    lead: 'Cycloid Lab provides four separate DXF drawings and a native Fusion Python script. Use DXFs for separate part sketches; the script instead prepares one closed fitted spline per cycloid outline. Both routes preserve the two-phase geometry.',
+    lead: 'Cycloid Lab provides four separate DXF drawings and a native Fusion Python script. Both routes use one closed, smooth cubic spline per cycloid outline and exact circles for the holes and pins. Both routes preserve the two-phase geometry.',
     sections: [
       {
         heading: 'Import each DXF into its own sketch',
         html: `<p>In the simulator’s Export tab, choose <strong>Download separate DXFs (ZIP)</strong>. The archive contains <code>cycloid-disc-A.dxf</code>, <code>cycloid-disc-B.dxf</code>, <code>ring-rollers.dxf</code>, <code>output-pins.dxf</code> and import instructions. Individual part downloads are also available.</p>
 <ol><li>Extract the ZIP and create a new Fusion design.</li><li>Insert each DXF into a separate sketch, using millimetres and zero insertion offsets.</li><li>Check one known diameter and inspect the expected closed regions before extrusion.</li><li>Extrude the discs to the selected thickness and place them at the required axial separation. A 2D drawing does not define those axial placements automatically.</li></ol>
-<p>Each disc drawing includes its central bore and output holes. The other drawings show the outside contact circles of ring rollers and output pins; bearing bores, race details, retaining features and support shafts require separate CAD design. The DXF outlines are closed polylines, so extrusion can produce many side faces.</p>`,
+<p>Each disc drawing includes its central bore and output holes. The other drawings show the outside contact circles of ring rollers and output pins; bearing bores, race details, retaining features and support shafts require separate CAD design. Each DXF disc outline is a single closed SPLINE entity. Keep it as a spline when importing: exploding it into line segments recreates the many-face extrusion problem.</p>`,
       },
       {
         heading: 'Size output holes for eccentric motion',
@@ -104,14 +104,14 @@ offset factor = 1 − (r + c) κ_b</code></pre>
 <p>Disc B has its own profile and hole indexing. Keep the supplied A/B geometry: simply rotating an arbitrary copy by 180° is not a general substitute for the two-disc construction. The ideal output pin-hole geometry is discussed by <a href="https://doi.org/10.1016/j.aej.2024.01.077">Qi et al. (2024)</a>.</p>`,
       },
       {
-        heading: 'Use the native script for a fitted outline',
+        heading: 'Use the native script for automatic sketch setup',
         html: `<p>Choose <strong>Download Fusion script</strong>. In Fusion, open Utilities → Scripts and Add-Ins, create a Python script named <code>CycloidLabImport</code>, and replace its generated Python file with the downloaded file. Run it with an editable document slot available.</p>
-<p>The script creates a new unsaved design with four sketches. Each cycloid outline uses one closed fitted spline through calculated profile points; bores, output holes and roller patterns use circles. It converts millimetres to Fusion’s internal centimetres and does not rename the root component. See Autodesk’s <a href="https://help.autodesk.com/cloudhelp/ENU/Fusion-360-API/files/fusion_SketchFittedSplines_add.htm">fitted-spline API</a>.</p>
-<p>One spline can still contain many fit points. The script checks native closure and sampled fit deviation and rejects unsuccessful candidates. <strong>Native import and extrusion of the revised spline generator remain unverified.</strong> Numerical preparation tests do not establish Fusion runtime, accepted native fit or the resulting solid.</p>`,
+<p>The script creates a new unsaved design with four sketches. It imports the same cubic NURBS control geometry as the DXFs directly as a fixed spline, avoiding a large editable fit-point solve. Bores, output holes and roller patterns use circles. Millimetres are converted to Fusion's internal centimetres. To change the fixed outline, edit the simulator parameters and regenerate. See Autodesk's <a href="https://autodeskfusion360.github.io/FusionAPIReference/Fusion_API_Documentation/files/SketchFixedSplines_addByNurbsCurve.htm">fixed-spline API</a>.</p>
+<p>The script checks the native curve against the exported spline and verifies the expected closed sketch regions before reporting success. On 8 December 2026, both the script and the four DXFs passed native import and extrusion in Fusion 2707.1.23 for a 46-pin reference. Each disc had one curved outer side face and ten total faces including seven hole walls and two flat ends. <a href="https://github.com/agnaybakshi/cycloid-lab/blob/main/docs/smooth-cad-export-2026-12-08.md">Read the test evidence</a>. Hardware performance and manufacturing tolerances still require separate validation.</p>`,
       },
       {
         heading: 'Decimal places and profile tolerance are different',
-        html: `<p>The default requested profile tolerance is 0.001 mm, and exported coordinates retain more than three decimal places. DXF chord approximation and Fusion spline fit are different checks: the DXF bound does not certify the native fitted curve.</p>
+        html: `<p>The default requested profile tolerance is 0.001 mm, and exported coordinates retain more than three decimal places. Both CAD routes share a continuous profile-deviation bound calculated using analytic derivatives. The Fusion script also checks that native import preserved the supplied curve. SVG and OpenSCAD remain segmented approximations.</p>
 <p>Keep four questions separate: how many coordinate digits are stored, how closely the exported curve follows the calculated profile, how well the part is manufactured, and whether the engineering model represents the hardware. A finely sampled drawing cannot establish printer accuracy or gearbox load capacity.</p>
 <p>Inspect units, closed regions, A/B indexing and axial placement in CAD before making parts. See <a href="../validation/">model and export validation</a>, or return to the <a href="../">simulator and generator</a>.</p>`,
       },
@@ -146,7 +146,7 @@ q(t) = b(t) − (r + c) n(t)</code></pre>
         heading: 'Engineering estimates and their limits',
         html: `<p>Contact forces use a nominal equal-stiffness load-allocation approximation with a specified A/B torque split. Hertz pressure uses elastic, isotropic line contact. These models omit a coupled solution of actual gaps, deformation, friction and support motion.</p>
 <p>Efficiency comes from specified contact-friction, bearing, seal and churning losses. The contact velocity model uses stationary ring pins and output pins fixed to the carrier; freely rotating bearing races require calibrated losses or a different rolling model. The first-order clearance backlash estimate does not include every source of hardware lost motion.</p>
-<p>The application does not establish rated torque, bearing life, fatigue, thermal equilibrium, motor-dependent backdrivability or experimental efficiency. Its two-disc balance calculation also does not mean zero bearing load or zero rocking couple. The revised native Fusion fitted-spline import and extrusion remain unverified; see the <a href="../fusion-export/">export guide</a>.</p>`,
+<p>The application does not establish rated torque, bearing life, fatigue, thermal equilibrium, motor-dependent backdrivability or experimental efficiency. Its two-disc balance calculation also does not mean zero bearing load or zero rocking couple. For native CAD test evidence and supported export formats, see the <a href="../fusion-export/">export guide</a>.</p>`,
       },
       {
         heading: 'Research references and authorship',

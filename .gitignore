@@ -23,3 +23,5 @@ scripts/regenerate-installed-fusion-spline.ts
 scripts/fusion-fit-selection-study.py
 scripts/fusion-fit-preflight.py
 scripts/fusion-extrusion-check.py
+
+scripts/*.local.ts
