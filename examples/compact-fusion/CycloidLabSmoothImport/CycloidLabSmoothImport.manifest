@@ -2,9 +2,9 @@
   "autodeskProduct": "Fusion360",
   "type": "script",
   "author": "Cycloid Lab",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": {
-    "": "Creates two smooth closed-spline discs and two circle-pattern sketches."
+    "": "Creates smooth disc and pin sketches. Direct fixed NURBS: fixed-nurbs-adaptive-2026.12.08-r3."
   },
   "supportedOS": "windows|mac",
   "editEnabled": true

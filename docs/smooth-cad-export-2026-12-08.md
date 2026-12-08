@@ -1,5 +1,7 @@
 # Smooth CAD export verification - 8 December 2026
 
+> **Historical uniform-spline revision.** The adaptive performance repair is documented in [Adaptive smooth CAD export](adaptive-cad-performance-2026-12-08.md). The native results below apply only to the uniform algorithm and the stated reference geometry; they do not validate the adaptive revision or the later sharper profiles.
+
 The old DXF writer emitted a closed `LWPOLYLINE`. Every straight edge became a separate planar side face on extrusion. More coordinate precision or a finer chord tolerance increased the number of faces; neither changed the entity into a spline.
 
 ## Current export

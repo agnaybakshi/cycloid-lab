@@ -144,6 +144,9 @@ test('native Fusion fixed-spline export preserves all four part groups and expli
   assert.match(script, /entity\['radius'\] \/ 10\.0/);
   assert.match(script, /sketchFixedSplines\.addByNurbsCurve\(/);
   assert.match(script, /NurbsCurve3D\.createNonRational/);
+  assert.match(script, /^# CycloidLabSmoothImport - fixed-nurbs-/);
+  assert.match(script, /progress\.show\('Cycloid Lab - ' \+ EXPORTER_VERSION, 'Direct fixed-NURBS import'/);
+  assert.doesNotMatch(script, /fit points; attempt|creating one fitted spline/);
   assert.doesNotMatch(script, /sketchFittedSplines\.add/);
   assert.doesNotMatch(script, /sketchLines\.add|lines\.addByTwoPoints/);
   assert.match(script, /documents\.add\(adsk\.core\.DocumentTypes\.FusionDesignDocumentType\)/);

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULT_PARAMS, type Params, type Point } from './model';
 import { assemblyDrawing, createPartDxfFiles, createPartDxf, createDxfBundle, createAssemblySvg, createDxf } from './export';
+import { evaluateCadSpline } from './cadSpline';
 
 type Tag = [number, string];
 type Entity = { type: string; tags: Tag[] };
@@ -116,7 +117,8 @@ test('exported assembled holes follow one output carrier and opposing eccentric 
       // Independent closed-form point at parameter zero, before rigid placement.
       const profile = es.find(entity => entity.type === 'SPLINE' && layer(entity) === name)!;
       const poles = vertices(profile);
-      const first = {x:(poles[0].x+4*poles[1].x+poles[2].x)/6,y:(poles[0].y+4*poles[1].y+poles[2].y)/6}, localX = example.R - example.e - example.rollerRadius - example.profileClearance;
+      const knots = profile.tags.filter(([code]) => code === 40).map(([,v]) => Number(v));
+      const first = evaluateCadSpline({controlPoints:poles,knots},0,0), localX = example.R - example.e - example.rollerRadius - example.profileClearance;
       const rotation = -angle / (example.N - 1);
       close(first.x, expected.x + localX * Math.cos(rotation));
       close(first.y, expected.y + localX * Math.sin(rotation));

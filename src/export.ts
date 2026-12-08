@@ -280,8 +280,10 @@ function drawingDxf(entities: DrawingEntity[], comment: string, splines: Record<
       if (!spline) throw new Error('Missing smooth CAD outline. Segmented DXF fallback is disabled.');
       codes.push(100, 'AcDbSpline', 210, 0, 220, 0, 230, 1,
         70, 11, 71, 3, 72, spline.knots.length, 73, spline.controlPoints.length, 74, 0,
-        42, '0.0000000001', 43, '0.0000000001', 44, '0.0000000001');
-      for (const knot of spline.knots) codes.push(40, number(knot));
+        42, '0.00000000000001', 43, '0.0000000001', 44, '0.0000000001');
+      // Knot parameters are not millimetre dimensions. Keep full double
+      // precision so small nonuniform intervals and the periodic seam survive.
+      for (const knot of spline.knots) codes.push(40, knot.toPrecision(17));
       for (const point of spline.controlPoints) codes.push(10, number(point.x), 20, number(point.y), 30, 0);
     } else codes.push(100, 'AcDbCircle', 10, number(entity.center.x), 20, number(entity.center.y), 30, 0, 40, number(entity.radius));
   }

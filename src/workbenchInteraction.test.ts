@@ -140,7 +140,7 @@ test('separate-parts download creates a ZIP and individual DXFs through connecte
     unmount=await mount(createElement(ExportPanel,{p:DEFAULT_PARAMS,a:analyze(DEFAULT_PARAMS,120)}));
     assert.equal(input('Profile export tolerance').value,'0.001');
     await click(button('Download separate DXFs (ZIP)'));
-    assert.deepEqual(filenames,['cycloid-separate-parts.zip']);
+    assert.deepEqual(filenames,['cycloid-smooth-parts.zip']);
     const zip=new Uint8Array(await contents[0].arrayBuffer());
     assert.deepEqual([...zip.slice(0,4)],[0x50,0x4b,0x03,0x04]);
     const archiveText=new TextDecoder().decode(zip);
@@ -155,15 +155,17 @@ test('separate-parts download creates a ZIP and individual DXFs through connecte
     assert.ok(!entities.includes('DISC_B')&&!entities.includes('RING_ROLLERS')&&!entities.includes('OUTPUT_PINS'));
     assert.equal(cleanup.length,2);
     await click(button('Download Fusion script'));
-    assert.equal(filenames[2],'CycloidLabImport.py');
+    assert.equal(filenames[2],'CycloidLabSmoothImport.py');
     assert.match(await contents[2].text(),/adsk\.fusion/);
+    assert.match(await contents[2].text(),/^# CycloidLabSmoothImport - fixed-nurbs-/);
+    assert.match(document.querySelector('.fusion-native-export')!.textContent!,/website does not replace a script already installed/);
   } finally {
     if(unmount)await unmount();cleanup.forEach(fn=>fn());URL.createObjectURL=create;URL.revokeObjectURL=revoke;
     globalThis.setTimeout=timer;dom.window.HTMLAnchorElement.prototype.click=anchorClick;
   }
 });
 
-test('export accuracy is explicit and an unachievable tolerance disables CAD downloads until corrected',async()=>{
+test('export accuracy is explicit and an invalid tolerance disables CAD downloads until corrected',async()=>{
   const p={...DEFAULT_PARAMS,N:100,R:65,e:.576563073472017,rollerRadius:1.5,
     outputPitchRadius:22,outputPinRadius:2.5,boreRadius:10.5};
   const unmount=await mount(createElement(ExportPanel,{p,a:analyze(p,24)}));
@@ -173,11 +175,11 @@ test('export accuracy is explicit and an unachievable tolerance disables CAD dow
   };
   try {
     assert.equal(button('Download separate DXFs (ZIP)').disabled,false);
-    await setTolerance('0.0001');
+    await setTolerance('0.000001');
     assert.equal(button('Download separate DXFs (ZIP)').disabled,true);
     assert.equal(button('Download Fusion script').disabled,true);
-    assert.match(document.querySelector('[role="alert"]')!.textContent!,/software complexity limit/);
-    assert.equal(input('Profile export tolerance').value,'0.0001'); // Never auto-loosen accuracy.
+    assert.match(document.querySelector('[role="alert"]')!.textContent!,/tolerance must be between 0\.00001/);
+    assert.equal(input('Profile export tolerance').value,'0.000001'); // Never auto-loosen accuracy.
     await setTolerance('0.0025');
     assert.equal(button('Download separate DXFs (ZIP)').disabled,false);
     assert.equal(button('Download Fusion script').disabled,false);

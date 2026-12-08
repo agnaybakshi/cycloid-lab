@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { DEFAULT_PARAMS } from '../src/model';
+import { FUSION_SCRIPT_NAME, FUSION_EXPORTER_VERSION } from '../src/fusionScript';
 import { createSvg, createOpenScad, createDesignJson, createPartDxfFiles, createDxfBundle, createDxfReadme, createAssemblySvg, createFusionScript } from '../src/export';
 await mkdir('examples', { recursive: true });
 for (const disc of ['A', 'B'] as const) {
@@ -22,12 +23,12 @@ for (const [name, params] of [['compact', DEFAULT_PARAMS], ['reference-36-pin', 
     await writeFile(`${dxfDirectory}/${file.name}`, file.content);
   await writeFile(`${dxfDirectory}/README.txt`, createDxfReadme(params, { tolerance: .001 }));
   await writeFile(`examples/${name}-dxfs.zip`, createDxfBundle(params, { tolerance: .001 }));
-  const directory = `examples/${name}-fusion/CycloidLabImport`;
+  const directory = `examples/${name}-fusion/${FUSION_SCRIPT_NAME}`;
   await mkdir(directory, { recursive: true });
-  await writeFile(`${directory}/CycloidLabImport.py`, createFusionScript(params, { tolerance: .001 }));
-  await writeFile(`${directory}/CycloidLabImport.manifest`, JSON.stringify({
-    autodeskProduct: 'Fusion360', type: 'script', author: 'Cycloid Lab', version: '2.0.0',
-    description: { '': 'Creates two smooth closed-spline discs and two circle-pattern sketches.' },
+  await writeFile(`${directory}/${FUSION_SCRIPT_NAME}.py`, createFusionScript(params, { tolerance: .001 }));
+  await writeFile(`${directory}/${FUSION_SCRIPT_NAME}.manifest`, JSON.stringify({
+    autodeskProduct: 'Fusion360', type: 'script', author: 'Cycloid Lab', version: '3.0.0',
+    description: { '': `Creates smooth disc and pin sketches. Direct fixed NURBS: ${FUSION_EXPORTER_VERSION}.` },
     supportedOS: 'windows|mac', editEnabled: true,
   }, null, 2));
 }

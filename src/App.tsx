@@ -4,6 +4,7 @@ import { DEFAULT_PARAMS, analyze, evaluate, geometry, validate, profileLimits, t
 import { createSvg, createOpenScad, createDesignJson, createProfileCsv, createPartDxfFiles, createDxfBundle, createAssemblySvg, createFusionScript, smoothAssemblyDrawing, downloadFile, parseDesignJson } from './export';
 import Viewport from './Viewport';
 import { CycloidLogo } from './CycloidLogo';
+import { FUSION_SCRIPT_NAME, FUSION_EXPORTER_VERSION } from './fusionScript';
 const View3D = lazy(() => import('./View3D'));
 import { Chart } from './Chart';
 import { InfoButton, Explained, Heading, HelpParamsProvider } from './InfoButton';
@@ -178,13 +179,13 @@ export function ExportPanel({ p, a }: { p: Params; a: Analysis }) {
   function save(kind:string) {
     try {
       const opts={disc,tolerance};
-      if(kind==='dxf-bundle') downloadFile('cycloid-separate-parts.zip',createDxfBundle(p,{tolerance,inputAngle:0}),'application/zip');
+      if(kind==='dxf-bundle') downloadFile('cycloid-smooth-parts.zip',createDxfBundle(p,{tolerance,inputAngle:0}),'application/zip');
       if(kind.startsWith('dxf:')) {
         const file=createPartDxfFiles(p,{tolerance,inputAngle:0}).find(file=>file.part===kind.slice(4));
         if(!file) throw new Error('Unknown DXF part.');
         downloadFile(file.name,file.content,'application/dxf');
       }
-      if(kind==='fusion') downloadFile('CycloidLabImport.py',createFusionScript(p,{tolerance,layout:'assembly',inputAngle:0}),'text/x-python');
+      if(kind==='fusion') downloadFile(`${FUSION_SCRIPT_NAME}.py`,createFusionScript(p,{tolerance,layout:'assembly',inputAngle:0}),'text/x-python');
       if(kind==='assembly-svg') downloadFile(`cycloid-${layout}.svg`,createAssemblySvg(p,{tolerance,layout,inputAngle:0}),'image/svg+xml');
       if(kind==='svg') downloadFile(`cycloid-disc-${disc}.svg`,createSvg(p,opts),'image/svg+xml');
       if(kind==='scad') downloadFile('cycloid-two-phase.scad',createOpenScad(p,{tolerance}),'text/plain');
@@ -218,7 +219,7 @@ export function ExportPanel({ p, a }: { p: Params; a: Analysis }) {
       <div className="complete-export-foot"><span>DXFs always retain assembled XY coordinates. Preview layout and animation position do not change the four files.</span><button type="button" className="button secondary" disabled={!sample} onClick={()=>save('assembly-svg')}><ArrowDownToLine size={14}/>Download this view as SVG</button></div>
     </section>
     {message&&<p className={message.error?'export-error':'status-message'} role={message.error?'alert':'status'}>{!message.error&&<Check size={16}/>}{message.text}</p>}
-    <section className="card fusion-native-export"><div><h3>Fusion smooth closed splines <InfoButton label="Fusion smooth closed splines"/></h3><p>The Python script creates one fixed, smooth spline per disc plus exact circular holes. Ring rollers and output pins get separate sketches. It uses the same curve as the DXFs, without a heavy fit-point solver.</p><p>The script checks native curve fidelity and closed regions. Regenerate the export to change the fixed outline. It creates sketches for you to extrude.</p><button className="button secondary" disabled={!sample} onClick={()=>save('fusion')}><ArrowDownToLine size={16}/>Download Fusion script</button></div><details><summary>How to run the script in Fusion</summary><ol><li>Open Utilities &gt; Scripts and Add-Ins. Create a Python script named <b>CycloidLabImport</b>.</li><li>Open its file location. Replace <b>CycloidLabImport.py</b> with the newly downloaded file.</li><li>Select the script and Run. It creates a new unsaved design with four sketches and reports its geometry checks.</li></ol><p>Millimetres are converted to Fusion's internal centimetres. No network connection or external package is used by the script. Fusion must have an editable document slot available.</p></details></section>
+    <section className="card fusion-native-export"><div><h3>Fusion smooth closed splines <InfoButton label="Fusion smooth closed splines"/></h3><p>The Python script creates one fixed, smooth spline per disc plus exact circular holes. Ring rollers and output pins get separate sketches. It uses the same curve as the DXFs, without a heavy fit-point solver.</p><p>The script checks native curve fidelity and closed regions. Regenerate the export to change the fixed outline. It creates sketches for you to extrude.</p><p className="card-note">Current importer: <b>{FUSION_SCRIPT_NAME}</b> ({FUSION_EXPORTER_VERSION}). If Fusion says <b>fit points; attempt</b>, it is running the obsolete importer.</p><button className="button secondary" disabled={!sample} onClick={()=>save('fusion')}><ArrowDownToLine size={16}/>Download Fusion script</button></div><details><summary>How to run the script in Fusion</summary><ol><li>Open Utilities &gt; Scripts and Add-Ins. Create a new Python script named <b>{FUSION_SCRIPT_NAME}</b>.</li><li>Open its file location. Replace <b>{FUSION_SCRIPT_NAME}.py</b> with the newly downloaded file. Keep the filename exactly as shown, without a browser-added suffix such as (1).</li><li>Select <b>{FUSION_SCRIPT_NAME}</b> and Run. The progress title must show <b>{FUSION_EXPORTER_VERSION}</b>. It creates a new unsaved design with four sketches and reports its geometry checks.</li></ol><p>Updating the website does not replace a script already installed in Fusion. Select this new importer instead of the old CycloidLabImport entry. Millimetres are converted to Fusion's internal centimetres. No network connection or external package is used by the script. Fusion must have an editable document slot available.</p></details></section>
     <section className="card fusion-workflow"><div className="card-heading"><Heading title="Import and extrude in Fusion"/></div><ol>
       <li>Extract the ZIP. In the <b>Design</b> workspace, choose <b>Insert → Insert DXF</b>, select the <b>XY plane</b>, and pick one part file.</li>
       <li>Set <b>Units = mm</b> and keep insertion offsets at zero. Repeat for the other files, creating a <b>separate sketch for each file</b>.</li>

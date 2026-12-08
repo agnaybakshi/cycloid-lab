@@ -151,11 +151,18 @@ def inspect(row):
         assert len(spline.fit_points) == 0
         curve = spline.construction_tool()
         span_count = len(spline.control_points)-3
-        start = spline.knots[3]
-        end = spline.knots[-4]
-        assert end-start == span_count
+        # ezdxf's evaluator normalizes a negative-leading extended knot vector.
+        # Use that evaluator's domain, not the serialized raw 0..2*pi domain.
+        evaluator_knots = list(curve.knots())
+        start = evaluator_knots[3]
+        end = evaluator_knots[-4]
+        assert end > start
+        assert all(a < b for a,b in zip(spline.knots,spline.knots[1:])), 'Simple increasing nonuniform knots'
         assert math.dist(curve.point(start),curve.point(end)) < 1e-9
-        params = [TAU*i/(span_count*4) for i in range(span_count*4)]
+        # Test inside every actual knot span so dense regions are not missed.
+        raw_start,raw_end = spline.knots[3],spline.knots[-4]
+        params = [TAU*((spline.knots[3+i]+u*(spline.knots[4+i]-spline.knots[3+i]))-raw_start)/(raw_end-raw_start)
+                  for i in range(span_count) for u in (0,.137,.619,.923)]
         vertices = [tuple(v)[:2] for v in curve.points([start+t/TAU*(end-start) for t in params])]
         phi = theta + index * math.pi
         rotation = -phi/z
@@ -223,6 +230,11 @@ for (const [N,e] of [[120,.4529717893516999],[100,.576563073472017]]) {
   const p={...DEFAULT_PARAMS,N,R:65,rollerRadius:1.5,e,outputPitchRadius:22,outputPinRadius:2.5,boreRadius:10.5};
   const options={tolerance:.001,inputAngle:.213};
   rows.push({name:N+'-pin complexity regression',p,theta:options.inputAngle,tolerance:.001,files:createPartDxfFiles(p,options),zip:Buffer.from(createDxfBundle(p,options)).toString('base64')});
+}
+for (const [e,outputCount] of [[.93,6],[.928,8]]) {
+  const p={...DEFAULT_PARAMS,N:46,R:46,rollerRadius:1.75,e,outputCount,outputPitchRadius:22,outputPinRadius:2.5,boreRadius:13,discThickness:5,discGap:3};
+  const options={tolerance:.001,inputAngle:0};
+  rows.push({name:'adaptive 46-pin e='+e,p,theta:0,tolerance:.001,files:createPartDxfFiles(p,options),zip:Buffer.from(createDxfBundle(p,options)).toString('base64')});
 }
 process.stdout.write(JSON.stringify(rows));
 """
