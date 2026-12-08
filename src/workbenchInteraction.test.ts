@@ -162,3 +162,25 @@ test('separate-parts download creates a ZIP and individual DXFs through connecte
     globalThis.setTimeout=timer;dom.window.HTMLAnchorElement.prototype.click=anchorClick;
   }
 });
+
+test('export accuracy is explicit and an unachievable tolerance disables CAD downloads until corrected',async()=>{
+  const p={...DEFAULT_PARAMS,N:100,R:65,e:.576563073472017,rollerRadius:1.5,
+    outputPitchRadius:22,outputPinRadius:2.5,boreRadius:10.5};
+  const unmount=await mount(createElement(ExportPanel,{p,a:analyze(p,24)}));
+  const setTolerance=async(value:string)=>{
+    await fill(input('Profile export tolerance'),value);
+    await act(async()=>input('Profile export tolerance').dispatchEvent(new dom.window.FocusEvent('focusout',{bubbles:true})));
+  };
+  try {
+    assert.equal(button('Download separate DXFs (ZIP)').disabled,false);
+    await setTolerance('0.0001');
+    assert.equal(button('Download separate DXFs (ZIP)').disabled,true);
+    assert.equal(button('Download Fusion script').disabled,true);
+    assert.match(document.querySelector('[role="alert"]')!.textContent!,/software complexity limit/);
+    assert.equal(input('Profile export tolerance').value,'0.0001'); // Never auto-loosen accuracy.
+    await setTolerance('0.0025');
+    assert.equal(button('Download separate DXFs (ZIP)').disabled,false);
+    assert.equal(button('Download Fusion script').disabled,false);
+    assert.match(document.querySelector('.export-precision-note')!.textContent!,/2\.500 microns/);
+  } finally { await unmount(); }
+});

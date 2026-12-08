@@ -206,9 +206,9 @@ export function ExportPanel({ p, a }: { p: Params; a: Analysis }) {
   return <>
     <div className="section-intro"><span className="eyebrow">FUSION & CAD EXPORT</span><Heading title="Separate parts. Smooth Fusion profiles." help={{meaning:'Four DXF files separate Disc A, Disc B, ring rollers and output pins. Each disc file includes its bore and output holes. Both DXF and the Fusion script use one closed smooth spline per disc.',caution:'Both formats preserve curved outlines, with no short straight segments. Bearing interiors, races and support shafts still need their own CAD detail.'}}/><p>Both formats contain one smooth closed curve per cycloid. Import the separate DXFs, or let the Fusion script create all four sketches.</p></div>
     <section className="card export-settings complete-export-settings">
-      <Field label="Profile export tolerance" unit="mm" value={tolerance} onChange={setTolerance} min={.00001} max={.25} step={.001}/>
-      <p className="export-precision-note">Default profile tolerance: 0.001 mm. DXF and Fusion use the same smooth spline. Coordinates retain 6-12 decimal places. Smaller tolerance increases curve complexity; it does not add running clearance.</p>
-      <div className="export-sampling"><span className="eyebrow">SMOOTH CAD OUTLINE / PER DISC</span><strong>{cadSpline?'1 closed spline':'Unavailable'}</strong><small>Profile deviation bound &le; {cadSpline?fmt(cadSpline.maxErrorBound,6):'Unavailable'} mm</small></div>
+      <Field label="Profile export tolerance" unit="mm" value={tolerance} onChange={setTolerance} min={.00001} max={.25} step={.00001}/>
+      <p className="export-precision-note">Requested maximum profile error: <b>{fmt(tolerance*1000,3)} microns</b>. Default: 0.001 mm (1 micron); 0.0025 mm permits 2.5 microns. This is approximation error, not added clearance or manufacturing accuracy. DXF and Fusion share one smooth spline; coordinates retain 6-12 decimal places.</p>
+      <div className="export-sampling"><span className="eyebrow">SMOOTH CAD OUTLINE / PER DISC</span><strong>{cadSpline?'1 closed spline':'Unavailable'}</strong><small>{cadSpline?<>Profile deviation bound &le; {fmt(Math.ceil(cadSpline.maxErrorBound*1e6)/1e6,6)} mm<br/>{cadSpline.spanCount.toLocaleString('en-US')} internal curve sections; one CAD curve</>:'The requested accuracy could not be certified. See the reason below.'}</small></div>
     </section>
     {prepared.error&&<p className="export-error" role="alert">{prepared.error}</p>}
     <section className="card complete-export-card">

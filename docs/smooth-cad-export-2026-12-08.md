@@ -25,6 +25,23 @@ Fusion accepts this full extended-knot representation with `createNonRational(..
 
 The spline is also flattened with a bounded chord error for intersection and hole-clearance checks. That temporary polygon is used only for validation; its segments are never exported as CAD edges.
 
+### Follow-up: false complexity failures at 0.001 mm
+
+The first smooth exporter applied two unnecessarily strict sampling filters before the continuous bound: tolerance/4 and tolerance/2. These could reject a curve even when its continuous error met the requested tolerance. Refinement also grew by 1.5x and could jump past the 16,384-span cap without trying the largest whole-tooth resolution below it.
+
+Both restrictions are corrected. Sampling only rejects candidates already outside the same 95% tolerance budget used by the continuous-bound test. Every accepted interval must still pass that bound; the 5% reserve and 16,384-span cap are unchanged. The last feasible whole-tooth resolution is always attempted. Accuracy is never silently relaxed. The UI now explains microns and distinguishes internal spline sections from CAD faces. A failure to fit within the software cap is not, by itself, evidence of an invalid gear or a profile cusp.
+
+Regression examples at 0.001 mm, with R=65 mm, roller radius=1.5 mm and zero profile relief:
+
+| Ring pins | Eccentricity (mm) | Before | After: spans | Continuous deviation bound (mm) |
+| --- | --- | --- | --- | --- |
+| 120 | 0.4529717893516999 | Failed; 0.0025 mm worked | 14,518 | 0.000929978 |
+| 100 | 0.576563073472017 | Failed at both tolerances | 16,335 | 0.000948179 |
+
+These are regression fixtures, not a reconstruction of the user's latest screenshot, which did not show geometry inputs. Automated tests cover full-profile errors and export disable/recovery behavior. The independent DXF audit includes both fixtures. The native Fusion evidence below records the earlier 46-pin run; it is not a new native test of the high-pin-count fixtures.
+
+0.001 mm allows up to 1 micron of profile error; 0.0025 mm allows up to 2.5 microns. This increases the allowed error by 1.5 microns, not the actual geometry by a fixed offset. Error can point inward or outward. Holes and roller circles remain analytic circles, and nominal dimensions and running clearances do not change. Two approximations can differ by up to the sum of their individual bounds; the tolerance difference alone is not a bound on their mutual separation.
+
 ## Native Fusion evidence
 
 Tested in installed Fusion **2707.1.23**, using the recovered 46-ring-roller reference: R=45 mm, roller radius=2.5 mm, eccentricity=0.82 mm, six output pins at radius 22 mm, pin radius=2.5 mm, bore radius=13 mm, disc thickness=5 mm, gap=3 mm, zero added clearances. The original user documents were preserved. Two new unsaved test documents were created for the successful run.
@@ -47,9 +64,9 @@ Machine-readable results: [native report](smooth-cad-native-2026-12-08.json). Re
 
 ## Automated evidence
 
-- Independent `ezdxf` parsing: 20 part files across five configurations/phases, no parser errors or repairs; ZIP CRCs and bytes also checked. Largest sampled ring-contact discrepancy: 0.000136285 mm at 0.001 mm requested tolerance.
+- Independent `ezdxf` parsing after the complexity fix: 28 part files across seven configurations/phases, no parser errors or repairs; ZIP CRCs and bytes also checked. Largest sampled ring-contact discrepancy: 0.000405370 mm at 0.001 mm requested tolerance.
 - Independent SciPy B-spline evaluation agrees with the generated Python evaluator within 5.83e-14 mm; position, first derivative and second derivative agree across the periodic seam.
-- Regression coverage includes the entire 21-, 36-, 46- and 12-pin profiles, a 36-pin near-cusp configuration, precision, part isolation, units, hole indexing, download controls and visible export descriptions.
+- Regression coverage includes the entire 21-, 36-, 46-, 100-, 120- and 12-pin profiles, a 36-pin near-cusp configuration, precision, part isolation, units, hole indexing, download controls and visible export descriptions. The full suite has 80 tests, including accuracy-limit disable/recovery without silently relaxing the input.
 
 Native tests validate CAD representation and extrusion. They do not establish load capacity, print accuracy, contact stresses, efficiency or physical gearbox performance. Old downloaded DXFs/scripts remain old: refresh the simulator and export again.
 

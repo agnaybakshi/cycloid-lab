@@ -382,7 +382,7 @@ export const RESULT_HELP: Record<string, HelpContent> = {
     meaning: "Maximum allowed geometric deviation from the calculated profile. DXF and Fusion use smooth splines; SVG uses straight segments.",
     increase: "Simpler curves and smaller files, but a less accurate profile.",
     decrease: "Closer approximation with more spline control points and larger files; the outline remains one curve.",
-    caution: "This is a CAD approximation setting, not printer accuracy or running clearance. Default: 0.001 mm.",
+    caution: "0.001 mm = 1 micron; 0.0025 mm = 2.5 microns. Error can be inward or outward, so this does not add a predictable clearance. Export is disabled if its accuracy cannot be certified within the software complexity limit; that alone does not mean the gear is invalid.",
 },
   "Disc to export": {
     meaning: "Chooses A or B for the individual SVG and profile CSV downloads.",

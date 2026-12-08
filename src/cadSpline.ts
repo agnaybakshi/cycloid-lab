@@ -1,6 +1,7 @@
 import { profilePoint, validate, type Params, type Point } from './model';
 
 const TAU = 2 * Math.PI;
+export const MAX_CAD_SPANS = 16384;
 export interface CadSpline {
   degree: 3;
   periodic: true;
@@ -80,7 +81,7 @@ export function flattenCadSpline(spline: CadSpline) {
 
 /**
  * ONE C2 periodic cubic curve, shared verbatim by DXF and Fusion. Not a polygon.
- * Refine until sampled error < tolerance/4, then bound the continuous error:
+ * Refine until the continuous error bound fits 95% of the requested tolerance:
  * |S-q| <= max(endpoint errors) + (sup|S''|+sup|q''|) h^2/8.
  * Each certification interval stays inside one spline span. S'' is linear there.
  * Tooth rotational symmetry reduces certification work; measured pole symmetry
@@ -92,7 +93,13 @@ export function createCadSpline(p: Params, tolerance = .001): CadSpline {
   if (!Number.isFinite(tolerance) || tolerance < .00001 || tolerance > .25)
     throw new Error('Export tolerance must be between 0.00001 and 0.25 mm.');
   const lobes = p.N - 1;
-  for (let perTooth = 16; perTooth * lobes <= 16384; perTooth = Math.ceil(perTooth * 1.5)) {
+  const maxPerTooth = Math.floor(MAX_CAD_SPANS / lobes), budget = tolerance * .95;
+  // Always try the last whole-tooth resolution that fits the limit. Geometric
+  // growth alone used to jump over it (for example, 12,375 -> 18,585 spans).
+  const resolutions: number[] = [];
+  for (let value = 16; value < maxPerTooth; value = Math.ceil(value * 1.5)) resolutions.push(value);
+  resolutions.push(maxPerTooth);
+  for (const perTooth of resolutions) {
     const n = perTooth * lobes, step = TAU / n;
     const poles = periodicPoles(Array.from({ length: n }, (_, i) => profilePoint(p, i * step)));
     const controlPoints = [poles[n-1], ...poles, poles[0], poles[1]];
@@ -113,7 +120,9 @@ export function createCadSpline(p: Params, tolerance = .001): CadSpline {
       return value;
     };
     for (let i = 0; i < perTooth; i++) for (let j = 0; j < 8; j++) error(i, j/8);
-    if (spline.maxObservedError + reserve > tolerance / 4) continue;
+    // Sampling is only an early rejection, never the acceptance test. The old
+    // tolerance/4 filter unnecessarily rejected curves that met the real bound.
+    if (spline.maxObservedError + reserve >= budget) continue;
     let failed = false;
     for (let i = 0; i < perTooth && !failed; i++) {
       const c = controlPoints.slice(i, i+4);
@@ -125,13 +134,13 @@ export function createCadSpline(p: Params, tolerance = .001): CadSpline {
         const {a,b,ea,eb,depth} = pending.pop()!;
         const bound = Math.max(ea,eb) + reserve + (secondDerivativeBound(p,(i+a)*step,(i+b)*step)
           + Math.max(second(a),second(b))) * ((b-a)*step)**2 / 8;
-        if (bound <= tolerance * .95) { spline.maxErrorBound = Math.max(spline.maxErrorBound,bound); continue; }
+        if (bound <= budget) { spline.maxErrorBound = Math.max(spline.maxErrorBound,bound); continue; }
         const mid = (a+b)/2, em = error(i,mid);
-        if (em + reserve > tolerance / 2 || depth >= 22) { failed = true; break; }
+        if (em + reserve >= budget || depth >= 22) { failed = true; break; }
         pending.push({a,b:mid,ea,eb:em,depth:depth+1}, {a:mid,b,ea:em,eb,depth:depth+1});
       }
     }
     if (!failed) return spline;
   }
-  throw new Error('The smooth spline exceeds the 16,384-span limit. Increase export tolerance or move away from the cusp limit.');
+  throw new Error(`Cannot certify a ${tolerance} mm smooth profile within the ${MAX_CAD_SPANS.toLocaleString('en-US')}-span export limit. This is a software complexity limit, not a gear-validity verdict. Try a larger export tolerance; this changes approximation accuracy, not running clearance. More lobes, a larger profile or sharper curvature need more spans. A span is a section of one spline, not a separate CAD face.`);
 }

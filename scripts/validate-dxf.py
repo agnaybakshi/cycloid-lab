@@ -219,6 +219,11 @@ for(const name of ['compact','reference-36-pin']) {
 const p={...DEFAULT_PARAMS,N:12,R:36,rollerRadius:4,e:1.5,outputCount:5,outputPitchRadius:19,outputPinRadius:3,boreRadius:8,profileClearance:.03,outputClearance:.06};
 const options={tolerance:.001,inputAngle:1.37};
 rows.push({name:'odd output count with clearance',p,theta:1.37,tolerance:.001,parameters:adaptiveProfile(p,.001).parameters,files:createPartDxfFiles(p,options),zip:Buffer.from(createDxfBundle(p,options)).toString('base64')});
+for (const [N,e] of [[120,.4529717893516999],[100,.576563073472017]]) {
+  const p={...DEFAULT_PARAMS,N,R:65,rollerRadius:1.5,e,outputPitchRadius:22,outputPinRadius:2.5,boreRadius:10.5};
+  const options={tolerance:.001,inputAngle:.213};
+  rows.push({name:N+'-pin complexity regression',p,theta:options.inputAngle,tolerance:.001,files:createPartDxfFiles(p,options),zip:Buffer.from(createDxfBundle(p,options)).toString('base64')});
+}
 process.stdout.write(JSON.stringify(rows));
 """
     rows = json.loads(subprocess.check_output(["node", "--import", "tsx", "--input-type=module", "-e", script], cwd=ROOT, text=True))

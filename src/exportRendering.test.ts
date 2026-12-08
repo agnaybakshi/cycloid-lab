@@ -17,6 +17,8 @@ test('export UI offers only separate DXF parts and reports one smooth CAD outlin
   assert.match(html, /separate sketch for each file/);
   assert.match(html, /one fixed, smooth spline per disc/);
   assert.match(html, /1 closed spline/);
+  assert.match(html, /0.0025 mm permits 2.5 microns/);
+  assert.match(html, /internal curve sections; one CAD curve/);
   assert.doesNotMatch(html, /DXF POLYLINE|DXF polylines retain segmented edges/);
   assert.match(html, /input angle fixed at 0°/);
   assert.match(html, /value="0.001"/);
